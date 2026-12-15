@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador de campo eléctrico</title>
+<meta name="claude:search" content="Simulador interactivo de interacción electrostática para Física de 1º de Bachillerato. Se colocan y arrastran varias cargas puntuales eligiendo valor, prefijo (mC, µC, nC, pC) y signo, y se ven líneas de campo, mapa de potencial, vectores individuales, descomposiciones y resultante. Calcula paso a paso fuerza, campo, potencial, energía potencial, trabajo y conservación de la energía, y el campo uniforme entre placas, organizado en módulo, dirección y sentido. Estética oscura con líneas de campo luminosas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:dark;--bg:#060a13;--bg2:#0b1322;--bg3:#111c30;--line:#1d2b47;--ink:#e9effc;--mut:#9aa9c6;--pos:#ff4d5e;--neg:#3da5ff;--acc:#ffe14d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:Sora,Inter,system-ui,sans-serif;margin:0;line-height:1.1}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.in{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:radial-gradient(90% 160% at 10% 0%,#2a0f22 0%,transparent 60%),radial-gradient(90% 160% at 90% 0%,#0a2747 0%,transparent 60%);border-bottom:1px solid var(--line);padding-top:24px}
+.top h1{font-size:clamp(32px,4.6vw,48px);letter-spacing:-.01em}
+.top h1 span{color:var(--acc)}
+.top p{color:var(--mut);margin:8px 0 14px;max-width:70ch}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;min-height:44px;color:var(--mut);cursor:pointer;white-space:nowrap;font-weight:600;flex:none}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+</style>
+<header class="top">
+  <div class="in">
+    <h1>Campo <span>eléctrico</span></h1>
+    <p>Coloca cargas, arrástralas y mira cómo cambian la fuerza, el campo, el potencial y la energía. Los cálculos se ordenan en módulo, dirección y sentido, como en la PAU.</p>
+    <nav class="tabs" id="tabs" aria-label="Contenido">
+      <button data-mode="fuerza" aria-selected="true">Fuerza</button>
+      <button data-mode="campo" aria-selected="false">Campo</button>
+      <button data-mode="pot" aria-selected="false">Potencial y Ep</button>
+      <button data-mode="trab" aria-selected="false">Trabajo y energía</button>
+      <button data-mode="unif" aria-selected="false">Campo uniforme</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+.wrap{display:grid;gap:16px;padding-top:16px;padding-bottom:8px}
+@media(min-width:980px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}}
+.cvbox{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#060a13}
+canvas{display:block;width:100%;touch-action:none}
+.hint{position:absolute;left:12px;bottom:8px;font-size:13px;color:var(--mut);pointer-events:none;text-shadow:0 0 4px #000}
+.tg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;min-height:44px;border:1px solid var(--line);border-radius:999px;background:var(--bg2);cursor:pointer;font-size:14px}
+.chip select{background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px;color:var(--ink)}
+.tgl{align-self:center;font-size:14px;color:var(--mut);min-width:64px}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.chip.v{border-color:color-mix(in srgb,var(--c) 45%,var(--line))}
+.chip.mini{padding:8px 12px;color:var(--mut)}
+.chip input{accent-color:var(--acc);width:18px;height:18px;margin:0}
+#panel section{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+#panel h3{font-size:17px;margin-bottom:10px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.ph h3{margin:0!important}
+#panel input[type=text],#panel select{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;font-size:16px;width:100%}
+.qrow{display:grid;grid-template-columns:34px 44px minmax(0,1fr) 80px 44px;gap:6px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.qrow b{color:var(--c);font-family:Sora;font-size:17px}
+.qrow .xy{grid-column:2/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.qrow .qs{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px;align-items:center}
+.qs input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--c);cursor:pointer}
+.qs output{font-size:14px;font-weight:600;color:var(--c);text-align:right;font-variant-numeric:tabular-nums}
+.f{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.sg{width:44px;height:42px;border-radius:10px;border:0;font-weight:700;font-size:20px;cursor:pointer;color:#fff}
+.sg.pos{background:var(--pos);box-shadow:0 0 12px #ff4d5e66}.sg.neg{background:var(--neg);box-shadow:0 0 12px #3da5ff66}
+.del{background:none;border:1px solid var(--line);border-radius:10px;height:42px;cursor:pointer;color:var(--mut);font-size:20px}
+.del:disabled{opacity:.3;cursor:default}
+.btn{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--acc);color:#1a1400;border:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.lab{font-size:14px;color:var(--mut);display:block;margin:10px 0 4px}
+.qline{display:grid;grid-template-columns:44px minmax(0,1fr) 84px;gap:6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.opts label{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
+.opts select{width:auto!important}
+.small{font-size:14px;color:var(--mut);margin:8px 0 0}
+</style>
+<main class="in wrap">
+  <section>
+    <div class="cvbox"><canvas id="cv" aria-label="Representación de cargas, líneas de campo y vectores"></canvas><div class="hint" id="hint">Arrastra las cargas y los puntos</div></div>
+    <div class="tg" id="tg">
+      <span class="tgl">Fondo</span>
+      <label class="chip"><input type="checkbox" data-k="show.lines" checked> Líneas de campo</label>
+      <label class="chip"><input type="checkbox" data-k="show.map"> Mapa de potencial</label>
+      <label class="chip"><input type="checkbox" data-k="show.eq" checked> Superficies equipotenciales</label>
+    </div>
+    <div class="tg" id="vtg"></div>
+    <div class="tg" id="tg2">
+    </div>
+  </section>
+  <aside id="panel"></aside>
+</main>
+
+<style>
+.calc{padding-bottom:48px}
+.chd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin:18px 0 6px}
+.chd h2{font-size:clamp(24px,3vw,32px)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg2);gap:2px}
+.seg[hidden]{display:none}
+.seg span{align-self:center;padding:0 8px 0 10px;color:var(--mut);font-size:14px}
+.seg button{border:0;background:none;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;color:var(--mut);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--acc);color:#1a1400}
+.intro{color:var(--mut);margin-bottom:12px}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px;cursor:pointer}
+.card.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+.card h3{font-size:18px;display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.card h3 i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.card.res{background:linear-gradient(160deg,#211d06,#0b1322 55%);border-color:#6b5c12;grid-column:1/-1;cursor:default}
+.st{margin-top:12px}
+.st h4{font-size:15px;color:var(--c,var(--acc));font-family:Inter,sans-serif;font-weight:600;margin-bottom:2px}
+.eq{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.note{color:var(--mut);font-size:15px;margin:2px 0}
+.note b{color:var(--ink)}
+.warn{color:#ffb4a8}
+.katex{font-size:1.06em}
+</style>
+<section class="in calc">
+  <div class="chd">
+    <h2 id="ctitle">Cálculo</h2>
+    <div class="seg" id="meth" role="group" aria-label="Método para la dirección"><span>Dirección por</span><button data-meth="u" aria-pressed="true">Vector unitario</button><button data-meth="t" aria-pressed="false">Trigonometría</button></div>
+  </div>
+  <div id="calc"></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+{
+const K=9e9, PF={'C':1,'mC':1e-3,'µC':1e-6,'nC':1e-9,'pC':1e-12}, PT={'C':'C','mC':'mC','µC':'\\mu C','nC':'nC','pC':'pC'};
+const COL=['#ff7a59','#4fd1ff','#c08bff','#6dfca0','#ff6fcf','#f5a524'];
+const SUB='₀₁₂₃₄₅₆₇₈₉', SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+const qSI=c=>c.s*num(c.v)*PF[c.p];
+const S={mode:'fuerza',meth:'u',unit:'m',snap:true,sel:0,pre:'tri',ch:[],P:{x:0,y:1},
+  qt:{v:'1',p:'nC',s:1},Aw:'p',Bw:'p',tq:'vB',A:{x:-1,y:3},B:{x:1,y:-1},m:'1e-6',vA:'0',
+  show:{lines:true,map:false,eq:true,res:true,ur:true,r:true},comp:'sel',
+  U:{E:'2e4',dir:1,d:'4',du:'cm',pre:'e',q:{v:'1.6e-19',p:'C',s:-1},m:'9.11e-31',v0:'0',xi:'4',xf:'0'}};
+const lf=()=>S.unit==='cm'?0.01:1;
+const PRE={
+  uno:{n:'Una carga',ch:[[0,0,2,1]],P:[3,2]},
+  tri:{n:'Tres cargas (triángulo)',ch:[[-2,0,3,1],[2,0,3,-1],[0,3,2,1]],P:[0,1]},
+  dip:{n:'Dipolo',ch:[[-2,0,2,1],[2,0,2,-1]],P:[0,2]},
+  igu:{n:'Dos cargas iguales',ch:[[-2,0,2,1],[2,0,2,1]],P:[0,2]},
+  nul:{n:'Punto de campo nulo',ch:[[-3,0,4,1],[3,0,1,1]],P:[1,0]},
+  cua:{n:'Cuatro cargas (cuadrado)',ch:[[-2,2,1,1],[2,2,1,-1],[2,-2,1,1],[-2,-2,1,-1]],P:[0,1]}};
+function preset(k){const p=PRE[k];S.pre=k;S.ch=p.ch.map(a=>({x:a[0],y:a[1],v:String(a[2]),p:'µC',s:a[3]}));S.P={x:p.P[0],y:p.P[1]};S.sel=0}
+preset('tri');
+const UPRE={e:['Electrón','1.6e-19',-1,'9.11e-31'],p:['Protón','1.6e-19',1,'1.67e-27'],a:['Partícula α','3.2e-19',1,'6.64e-27'],c:['Personalizada']};
+function applyU(k){S.U.pre=k;const p=UPRE[k];if(p.length>1){S.U.q={v:p[1],p:'C',s:p[2]};S.U.m=p[3]}}
+
+/* ---------- formato ---------- */
+const dec=s=>s.replace('.','{,}');
+function sci(x,n=3){if(!isFinite(x))return '\\infty';if(Math.abs(x)<1e-300)return '0';
+  let e=Math.floor(Math.log10(Math.abs(x)));
+  if(e>=-2&&e<=3)return dec(String(+x.toPrecision(n)));
+  let m=+(x/10**e).toPrecision(n);if(Math.abs(m)>=10){m/=10;e++}
+  return dec(String(+m.toPrecision(n)))+'\\cdot10^{'+e+'}'}
+const sciT=x=>sci(x).replace('{,}',',').replace(/\\cdot10\^\{(-?\d+)\}/,(m,e)=>'·10'+[...e].map(ch=>SUP[ch]).join(''));
+const fx=x=>dec(String(+(+num(x)).toPrecision(4)));
+const par=v=>v<0?`(${sci(v)})`:sci(v);
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const tex=s=>window.katex?katex.renderToString(s,{throwOnError:false}):'<code>'+esc(s)+'</code>';
+const eq=s=>`<div class="eq">${tex(s)}</div>`;
+const st=(t,b)=>`<div class="st"><h4>${t}</h4>${b}</div>`;
+const note=t=>`<p class="note">${t}</p>`;
+const vt=(x,y,u)=>`${sci(x)}\\,\\vec{\\imath}${y<0?'-':'+'}${sci(Math.abs(y))}\\,\\vec{\\jmath}\\;\\mathrm{${u}}`;
+const terms=a=>a.map((v,k)=>k===0?sci(v):(v<0?'-'+sci(-v):'+'+sci(v))).join('');
+function dirWords(x,y){const t=1e-9*Math.hypot(x,y);if(!(Math.hypot(x,y)>0))return 'Vector nulo';
+  const a=[x>t?'la derecha':x<-t?'la izquierda':'',y>t?'arriba':y<-t?'abajo':''].filter(Boolean);
+  return 'Apunta hacia '+a.join(' y hacia ')}
+
+/* ---------- física ---------- */
+function pt(o){const L=lf();return{x:num(o.x)*L,y:num(o.y)*L}}
+function contrib(P,F){const qt=qSI(S.qt);return S.ch.map((c,i)=>{const q=qSI(c),Q=pt(c),dx=P.x-Q.x,dy=P.y-Q.y,r=Math.hypot(dx,dy);
+  if(r<1e-12)return{i,q,X:Q.x,Y:Q.y,dx,dy,r,bad:true,vx:0,vy:0,mod:0,V:NaN};
+  let ux=dx/r,uy=dy/r;if(Math.abs(ux)<1e-12)ux=0;if(Math.abs(uy)<1e-12)uy=0;
+  const f=F?K*q*qt/(r*r):K*q/(r*r);return{i,q,X:Q.x,Y:Q.y,dx,dy,r,ux,uy,f,mod:Math.abs(f),vx:f*ux,vy:f*uy,V:K*q/r}})}
+function unif(){const U=S.U,fd={m:1,cm:.01,mm:.001}[U.du],E=num(U.E),d=Math.max(num(U.d)*fd,0),q=qSI(U.q),m=num(U.m),v0=Math.abs(num(U.v0));
+  const cl=x=>Math.min(Math.max(x,0),d),xi=cl(num(U.xi)*fd),xf=cl(num(U.xf)*fd),Dx=xf-xi,s=Dx>=0?1:-1,D=Math.abs(Dx);
+  const Ex=E*U.dir,Fx=q*Ex,ax=m>0?Fx/m:0,as=ax*s,Vx=x=>U.dir>0?E*(d-x):E*x;
+  const Vi=Vx(xi),Vf=Vx(xf),dV=Vf-Vi,dEp=q*dV,W=-dEp,Ec0=.5*m*v0*v0,Ecf=Ec0+W;
+  const reach=D>0&&Ecf>=0&&!(v0===0&&as<=0),Db=s>0?xi:d-xi;let T=0,vf=0,sStop=null;
+  if(reach){vf=m>0?Math.sqrt(Math.max(2*Ecf/m,0)):0;T=as?(-v0+Math.sqrt(Math.max(v0*v0+2*as*D,0)))/as:(v0?D/v0:0)}
+  else if(D>0&&as<0){if(v0>0)sStop=v0*v0/(-2*as);T=(-v0-Math.sqrt(v0*v0-2*as*Db))/as}
+  const vmin=W<0&&m>0?Math.sqrt(-2*W/m):0;
+  return{E,d,q,m,v0,xi,xf,Dx,s,D,Ex,Fx,ax,as,Vi,Vf,dV,dEp,W,Ec0,Ecf,reach,vf,T,sStop,vmin,vmax:Math.max(v0,vf,Math.sqrt(Math.max(v0*v0-2*as*Db,0)))}}
+
+/* ---------- canvas ---------- */
+const cv=document.getElementById('cv'),g=cv.getContext('2d');let W=0,H=0,sc=60,ox=0,oy=0,dpr=1,hc=null,hx=null,anim=null;
+const tx=x=>ox+x*sc,ty=y=>oy-y*sc,wx=p=>(p-ox)/sc,wy=p=>(oy-p)/sc;
+function resize(){W=cv.clientWidth;dpr=devicePixelRatio||1;H=Math.round(Math.max(340,Math.min(W*.7,innerHeight*.68,640)));
+  cv.style.height=H+'px';cv.width=W*dpr;cv.height=H*dpr;sc=W/(W<560?9:12.5);ox=W/2;oy=H/2;draw()}
+function line(a,b,c2,d){g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke()}
+function txt(s,x,y,col,size=13,al='left',font='Inter'){g.font=`600 ${size}px ${font},sans-serif`;g.textAlign=al;g.textBaseline='middle';g.lineJoin='round';
+  g.lineWidth=4;g.strokeStyle='rgba(6,10,19,.9)';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
+function lbl(m,sub,x,y,col,vec=true){g.font='italic 700 16px Sora,serif';const w=g.measureText(m).width;txt(m,x,y,col,16,'left','Sora');
+  if(sub)txt(sub,x+w+1,y+6,col,13);
+  if(vec){g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.5;line(x,y-12,x+w+2,y-12);g.beginPath();g.moveTo(x+w+5,y-12);g.lineTo(x+w,y-15);g.lineTo(x+w,y-9);g.fill();g.restore()}}
+function arrow(x1,y1,x2,y2,col,w=2,dash=null,glow=0){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;obsSeg(x1,y1,x2,y2);const ux=dx/L,uy=dy/L,hs=Math.min(8+w*2,L*.5);
+  g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=w;if(glow){g.shadowColor=col;g.shadowBlur=glow}if(dash)g.setLineDash(dash);
+  g.beginPath();g.moveTo(x1,y1);g.lineTo(x2-ux*hs*.7,y2-uy*hs*.7);g.stroke();g.setLineDash([]);
+  g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-ux*hs-uy*hs*.45,y2-uy*hs+ux*hs*.45);g.lineTo(x2-ux*hs+uy*hs*.45,y2-uy*hs-ux*hs*.45);g.closePath();g.fill();g.restore()}
+let LQ=[],OB=[];
+function lblW(m,sub){g.font='italic 700 16px Sora,serif';let w=g.measureText(m).width;if(sub){g.font='600 13px Inter,sans-serif';w+=g.measureText(sub).width+1}return w+8}
+function obsSeg(x1,y1,x2,y2){const L=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(L/7));for(let k=0;k<=n;k++)OB.push([x1+(x2-x1)*k/n,y1+(y2-y1)*k/n,3])}
+function obsC(x,y,r){OB.push([x,y,r])}
+function qL(o){LQ.push(o)}
+function qVec(m,sub,ax,ay,ux,uy,col,vec=true,pri=1){qL({w:lblW(m,sub),h:30,ax,ay,ux,uy,col,pri,draw:(L,T)=>lbl(m,sub,L+3,T+18,col,vec)})}
+function qTxt(s,ax,ay,ux,uy,col,size=13,pri=3,font='Inter'){g.font=`600 ${size}px ${font},sans-serif`;const w=g.measureText(s).width+8,h=size+8;qL({w,h,ax,ay,ux,uy,col,pri,draw:(L,T)=>txt(s,L+4,T+h/2,col,size,'left',font)})}
+function flush(){const bx=[];LQ.sort((a,b)=>a.pri-b.pri);
+  for(const o of LQ){const n=Math.hypot(o.ux,o.uy),base=Math.atan2(n?o.uy/n:-1,n?o.ux/n:1);let best=null,bs=1e9;
+    search:for(const d of[4,12,22,34,48,64])for(const da of[0,.6,-.6,1.2,-1.2,1.9,-1.9,2.6,-2.6,Math.PI]){const a=base+da;
+      let L=o.ax+Math.cos(a)*(d+o.w/2)-o.w/2,T=o.ay+Math.sin(a)*(d+o.h/2)-o.h/2;L=Math.min(Math.max(L,2),W-o.w-2);T=Math.min(Math.max(T,2),H-o.h-2);
+      let ov=0;for(const b of bx)if(L<b[0]+b[2]&&L+o.w>b[0]&&T<b[1]+b[3]&&T+o.h>b[1])ov+=10;
+      for(const[p,q,r]of OB)if(p+r>L&&p-r<L+o.w&&q+r>T&&q-r<T+o.h)ov+=1;
+      const sc2=ov+d*.01;if(sc2<bs){bs=sc2;best=[L,T,d]}if(!ov)break search}
+    const[L,T,d]=best;bx.push([L,T,o.w,o.h]);
+    if(d>20){const cx=Math.min(Math.max(o.ax,L),L+o.w),cy=Math.min(Math.max(o.ay,T),T+o.h);g.save();g.strokeStyle=o.col;g.globalAlpha=.5;g.lineWidth=1;g.setLineDash([2,3]);line(o.ax,o.ay,cx,cy);g.restore()}
+    o.draw(L,T)}
+  LQ=[];OB=[]}
+const chW=()=>S.ch.map(c=>({x:num(c.x),y:num(c.y),q:qSI(c)}));
+function Ef(x,y,ch){let ex=0,ey=0;for(const c of ch){const dx=x-c.x,dy=y-c.y,r2=dx*dx+dy*dy;if(r2<1e-10)continue;const f=c.q/(r2*Math.sqrt(r2));ex+=f*dx;ey+=f*dy}return[ex,ey]}
+
+function grid(){const x0=Math.ceil(wx(0)),x1=Math.floor(wx(W)),y0=Math.ceil(wy(H)),y1=Math.floor(wy(0)),stp=sc<45?2:1;g.lineWidth=1;
+  for(let x=x0;x<=x1;x++){g.strokeStyle=x===0?'rgba(150,180,235,.45)':'rgba(90,125,190,.13)';line(tx(x),0,tx(x),H)}
+  for(let y=y0;y<=y1;y++){g.strokeStyle=y===0?'rgba(150,180,235,.45)':'rgba(90,125,190,.13)';line(0,ty(y),W,ty(y))}
+  for(let x=x0;x<=x1;x++)if(x&&x%stp===0)txt(String(x),tx(x),oy+12,'#6f80a3',13,'center');
+  for(let y=y0;y<=y1;y++)if(y&&y%stp===0)txt(String(y),ox-6,ty(y),'#6f80a3',13,'right');
+  txt('x ('+S.unit+')',W-8,oy-12,'#8a9bc0',13,'right');txt('y ('+S.unit+')',ox+8,12,'#8a9bc0',13,'left')}
+
+function heat(){const ch=chW();if(!ch.length)return;const Q=Math.max(...ch.map(c=>Math.abs(c.q)))||1,cs=3,gw=Math.ceil(W/cs),gh=Math.ceil(H/cs);
+  if(!hc||hc.width!==gw||hc.height!==gh){hc=document.createElement('canvas');hc.width=gw;hc.height=gh;hx=hc.getContext('2d')}
+  const val=new Float32Array(gw*gh),lev=new Int16Array(gw*gh);
+  for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const x=wx(i*cs+1.5),y=wy(j*cs+1.5);let V=0;for(const c of ch)V+=c.q/Math.max(Math.hypot(x-c.x,y-c.y),.04);
+    const v=V/Q;val[j*gw+i]=v;lev[j*gw+i]=Math.floor(Math.asinh(v*3)*2.4)}
+  const img=hx.createImageData(gw,gh),d=img.data;
+  for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const k=j*gw+i,v=val[k],t=Math.tanh(Math.abs(v)*.6);
+    const edge=(i<gw-1&&lev[k]!==lev[k+1])||(j<gh-1&&lev[k]!==lev[k+gw]);
+    let col=v>0?[255,70,95]:[60,150,255],a=(.06+.42*t)*255;if(edge){col=col.map(c=>c+(255-c)*.45);a=Math.min(255,a+80)}
+    d[k*4]=col[0];d[k*4+1]=col[1];d[k*4+2]=col[2];d[k*4+3]=a}
+  hx.putImageData(img,0,0);g.imageSmoothingEnabled=true;g.drawImage(hc,0,0,W,H)}
+
+/* Equipotenciales: cortes de las superficies V = cte con el plano, separadas el mismo ΔV (marching squares) */
+function niceStep(x){const e=Math.floor(Math.log10(x)),m=x/10**e;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*10**e}
+function equip(){const ch=chW().filter(c=>c.q);if(!ch.length)return;const L=lf(),Qm=Math.max(...ch.map(c=>Math.abs(c.q))),dV=niceStep(K*Qm/L/4);
+  const cs=4,gw=Math.ceil(W/cs)+1,gh=Math.ceil(H/cs)+1,val=new Float32Array(gw*gh),near=new Uint8Array(gw*gh),cp=ch.map(c=>[tx(c.x),ty(c.y)]),RC=24,NM=24;
+  for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const X=i*cs,Y=j*cs,x=wx(X),y=wy(Y),n=j*gw+i;let V=0;
+    for(let k=0;k<ch.length;k++){const dx=X-cp[k][0],dy=Y-cp[k][1];if(dx*dx+dy*dy<RC*RC)near[n]=1;V+=ch[k].q/Math.max(Math.hypot(x-ch[k].x,y-ch[k].y),1e-9)}
+    val[n]=K*V/L/dV}
+  const paths={p:new Path2D(),n:new Path2D(),z:new Path2D()},LB=new Map(),lab=new Set([0,1,2,4,8,16]);
+  const cand=(k,x,y)=>{if(!lab.has(Math.abs(k))||x<40||x>W-40||y<34||y>H-28)return;let s=1e9;for(const p of cp)s=Math.min(s,Math.hypot(x-p[0],y-p[1]));const o=LB.get(k);if(!o||s>o[2])LB.set(k,[x,y,s])};
+  for(let j=0;j<gh-1;j++)for(let i=0;i<gw-1;i++){const n=j*gw+i;if(near[n]||near[n+1]||near[n+gw]||near[n+gw+1])continue;
+    const a=val[n],b=val[n+1],c=val[n+gw+1],d=val[n+gw];
+    const lo=Math.max(Math.ceil(Math.min(a,b,c,d)),-NM),hi=Math.min(Math.floor(Math.max(a,b,c,d)),NM);if(lo>hi)continue;const X=i*cs,Y=j*cs;
+    for(let k=lo;k<=hi;k++){const A=a>=k,B=b>=k,C=c>=k,D=d>=k;if(A===B&&B===C&&C===D)continue;
+      const T=A!==B?[X+cs*(k-a)/(b-a),Y]:null,R=B!==C?[X+cs,Y+cs*(k-b)/(c-b)]:null,Bo=D!==C?[X+cs*(k-d)/(c-d),Y+cs]:null,Le=A!==D?[X,Y+cs*(k-a)/(d-a)]:null;
+      const pa=paths[k>0?'p':k<0?'n':'z'],seg=(p,q)=>{pa.moveTo(p[0],p[1]);pa.lineTo(q[0],q[1]);cand(k,(p[0]+q[0])/2,(p[1]+q[1])/2)};
+      if(T&&R&&Bo&&Le){if(((a+b+c+d)/4>=k)===A){seg(T,R);seg(Bo,Le)}else{seg(Le,T);seg(R,Bo)}}
+      else{const q=[T,R,Bo,Le].filter(Boolean);if(q.length===2)seg(q[0],q[1])}}}
+  g.save();g.lineWidth=1.4;g.lineCap='round';
+  g.strokeStyle='rgba(255,125,140,.8)';g.stroke(paths.p);g.strokeStyle='rgba(160,160,255,.85)';g.stroke(paths.n);
+  g.strokeStyle='rgba(255,225,77,.9)';g.lineWidth=1.8;g.stroke(paths.z);g.restore();
+  for(const[k,[x,y]]of LB)qTxt((k>0?'+':'')+(k?sciT(k*dV):'0')+' V',x,y,0,-1,k>0?'#ff9aa6':k<0?'#b4b8ff':'#ffe14d',12,6);
+  const s='Equipotenciales: ΔV = '+sciT(dV)+' V entre líneas';g.font='600 13px Inter,sans-serif';const w=g.measureText(s).width;txt(s,10,16,'#c9d4ec',13);obsSeg(6,16,14+w,16)}
+
+function lines(){const ch=chW();if(!ch.length)return;const Q=Math.max(...ch.map(c=>Math.abs(c.q)))||1,rr=13/sc,x0=wx(0)-1,x1=wx(W)+1,y0=wy(H)-1,y1=wy(0)+1,heads=[];
+  g.save();g.strokeStyle='rgba(150,215,255,.6)';g.lineWidth=1.3;g.shadowColor='#3da5ff';g.shadowBlur=7;
+  ch.forEach((c0,k)=>{if(!c0.q)return;const n=Math.max(6,Math.round(16*Math.abs(c0.q)/Q)),dir=c0.q>0?1:-1,h=6/sc*dir;
+    for(let m=0;m<n;m++){const a=2*Math.PI*(m+.5)/n;let x=c0.x+rr*Math.cos(a),y=c0.y+rr*Math.sin(a),end='out';const pts=[[x,y]];
+      for(let s=0;s<2500;s++){let[ex,ey]=Ef(x,y,ch),mm=Math.hypot(ex,ey);if(!mm)break;const xm=x+ex/mm*h/2,ym=y+ey/mm*h/2;[ex,ey]=Ef(xm,ym,ch);mm=Math.hypot(ex,ey);if(!mm)break;
+        x+=ex/mm*h;y+=ey/mm*h;pts.push([x,y]);if(x<x0||x>x1||y<y0||y>y1)break;
+        let hit=-1;for(let j=0;j<ch.length;j++){if(j===k&&s<4)continue;if(Math.hypot(x-ch[j].x,y-ch[j].y)<rr){hit=j;break}}if(hit>=0){end=hit;break}}
+      if(dir<0&&end!=='out')continue;
+      g.beginPath();pts.forEach((p,i)=>i?g.lineTo(tx(p[0]),ty(p[1])):g.moveTo(tx(p[0]),ty(p[1])));g.stroke();
+      for(let p=22;p<pts.length-2;p+=55)heads.push([pts[p],pts[p+1],dir])}});
+  g.shadowBlur=0;g.fillStyle='rgba(190,230,255,.85)';
+  heads.forEach(([a,b,dir])=>{let ux=(tx(b[0])-tx(a[0]))*dir,uy=(ty(b[1])-ty(a[1]))*dir;const L=Math.hypot(ux,uy)||1;ux/=L;uy/=L;const X=tx(a[0]),Y=ty(a[1]);
+    g.beginPath();g.moveTo(X+ux*5,Y+uy*5);g.lineTo(X-ux*4-uy*4,Y-uy*4+ux*4);g.lineTo(X-ux*4+uy*4,Y-uy*4-ux*4);g.fill()});g.restore()}
+
+function drawCh(){S.ch.forEach((c,i)=>{const x=tx(num(c.x)),y=ty(num(c.y)),q=qSI(c),col=q>=0?'#ff4d5e':'#3da5ff';
+  const gr=g.createRadialGradient(x,y,2,x,y,36);gr.addColorStop(0,col+'bb');gr.addColorStop(1,col+'00');g.fillStyle=gr;g.beginPath();g.arc(x,y,36,0,7);g.fill();
+  g.fillStyle=col;g.beginPath();g.arc(x,y,13,0,7);g.fill();g.lineWidth=i===S.sel?2.5:1.2;g.strokeStyle=i===S.sel?'#fff':'rgba(255,255,255,.55)';g.stroke();
+  g.fillStyle='#fff';g.font='700 18px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(q>=0?'+':'−',x,y+1);
+  obsC(x,y,16);qTxt('q'+SUB[i+1]+' = '+(c.s>0?'+':'−')+String(c.v).replace('.',',')+' '+c.p,x,y,1,-1,COL[i%6],14,4)})}
+
+function marker(o,name,col='#fff'){const x=tx(num(o.x)),y=ty(num(o.y));g.save();g.strokeStyle=col;g.lineWidth=2;g.beginPath();g.arc(x,y,8,0,7);g.stroke();
+  line(x-13,y,x-4,y);line(x+4,y,x+13,y);line(x,y-13,x,y-4);line(x,y+4,x,y+13);g.restore();obsC(x,y,14);qTxt(name,x,y,-1,-1,col,15,2,'Sora');return[x,y]}
+function testQ(o,name){const x=tx(num(o.x)),y=ty(num(o.y)),q=qSI(S.qt),col=q>=0?'#ff4d5e':'#3da5ff';g.save();g.shadowColor=col;g.shadowBlur=12;g.fillStyle=col;g.beginPath();g.arc(x,y,8,0,7);g.fill();g.restore();
+  g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(x,y,8,0,7);g.stroke();obsC(x,y,12);qTxt(name,x,y,-1,-1,'#fff',15,2,'Sora');return[x,y]}
+function rlines(P,list){list.forEach(d=>{g.save();g.setLineDash([4,5]);g.strokeStyle=COL[d.i%6]+(d.i===S.sel?'cc':'50');g.lineWidth=1.2;line(tx(num(S.ch[d.i].x)),ty(num(S.ch[d.i].y)),P[0],P[1]);g.restore()})}
+function pill(s,x,y){g.font='600 14px Inter,sans-serif';const w=g.measureText(s).width+16;qL({w,h:26,ax:x-14,ay:y-10,ux:1,uy:1,col:'#ffe14d',pri:1,draw:(X,Y)=>pillD(s,X,Y,w)})}
+function pillD(s,X,Y,w){
+  g.fillStyle='rgba(11,19,34,.92)';g.strokeStyle='#ffe14d88';g.lineWidth=1;g.beginPath();g.roundRect(X,Y,w,26,13);g.fill();g.stroke();txt(s,X+8,Y+13,'#ffe14d',14)}
+function comps(px,py,ax,ay,col,name){arrow(px,py,px+ax,py,col,1.6,[5,4]);arrow(px,py,px,py-ay,col,1.6,[5,4]);
+  g.save();g.setLineDash([2,4]);g.strokeStyle=col+'88';g.lineWidth=1;line(px+ax,py,px+ax,py-ay);line(px,py-ay,px+ax,py-ay);g.restore();
+  if(Math.abs(ax)>14)qVec(name,'x',px+ax/2,py,0,ay>0?1:-1,col,false,3);if(Math.abs(ay)>14)qVec(name,'y',px,py-ay/2,ax>0?-1:1,0,col,false,3)}
+function aid(d){if(!d||d.bad)return;const cx=tx(d.X/lf()),cy=ty(d.Y/lf()),P=[tx(num(S.P.x)),ty(num(S.P.y))];
+  if(S.meth==='u'){arrow(cx,cy,cx+d.ux*48,cy-d.uy*48,'#ffffff',2,null,6);qVec('u','r',cx+d.ux*48,cy-d.uy*48,d.ux,-d.uy,'#fff',true,2)}
+  else{g.save();g.setLineDash([3,4]);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.2;line(cx,cy,P[0],cy);line(P[0],cy,P[0],P[1]);g.restore();
+    const a0=d.dx>=0?0:Math.PI,a1=Math.atan2(-d.dy,d.dx);let dd=a1-a0;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;
+    g.save();g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();g.arc(cx,cy,30,a0,a0+dd,dd<0);g.stroke();g.restore();
+    const am=a0+dd/2;qTxt('α',cx+Math.cos(am)*30,cy+Math.sin(am)*30,Math.cos(am),Math.sin(am),'#fff',16,2,'Sora');
+    if(Math.abs(P[0]-cx)>30)qTxt('Δx',(cx+P[0])/2,cy,0,P[1]<cy?1:-1,'#dfe6f5',13,5);if(Math.abs(P[1]-cy)>30)qTxt('Δy',P[0],(cy+P[1])/2,P[0]>cx?1:-1,0,'#dfe6f5',13,5)}}
+
+function drawVec(){const F=S.mode==='fuerza',Y=F?'F':'E',D=contrib(pt(S.P),F),P=[tx(num(S.P.x)),ty(num(S.P.y))];
+  if(S.show.r)rlines(P,D);if(S.show.ur)aid(D[S.sel]);const ok=D.filter(d=>!d.bad);let Sx=0,Sy=0;ok.forEach(d=>{Sx+=d.vx;Sy+=d.vy});
+  const mx=Math.max(...ok.map(d=>d.mod),Math.hypot(Sx,Sy))||1,f=Math.min(W,H)*.3/mx,[px,py]=P;
+  const cm=S.comp;
+  ok.forEach(d=>{if(S.ch[d.i].off)return;const ex=px+d.vx*f,ey=py-d.vy*f;if(cm==='all'||(cm==='sel'&&d.i===S.sel))comps(px,py,d.vx*f,d.vy*f,COL[d.i%6],Y+SUB[d.i+1]);
+    arrow(px,py,ex,ey,COL[d.i%6],2.4,null,6);if(d.mod*f>12)qVec(Y,String(d.i+1),ex,ey,d.vx,-d.vy,COL[d.i%6],true,1)});
+  if(S.show.res){if(cm==='all'||cm==='res')comps(px,py,Sx*f,Sy*f,'#ffe14d',Y);arrow(px,py,px+Sx*f,py-Sy*f,'#ffe14d',3.6,null,14);
+    if(Math.hypot(Sx,Sy)*f>12)qVec(Y,'',px+Sx*f,py-Sy*f,Sx,-Sy,'#ffe14d',true,0)}
+  F?testQ(S.P,"q′"):marker(S.P,'P')}
+function drawPot(){const D=contrib(pt(S.P),false),P=[tx(num(S.P.x)),ty(num(S.P.y))];if(S.show.r)rlines(P,D);marker(S.P,'P');
+  if(D.some(d=>d.bad))return;const V=D.reduce((a,d)=>a+d.V,0);pill('V = '+sciT(V)+' V',P[0]+14,P[1]+10)}
+function drawTrab(){const Ai=S.Aw==='inf',Bi=S.Bw==='inf';if(Ai&&Bi)return;
+  const n=S.ch.length,cx=n?S.ch.reduce((s,c)=>s+tx(num(c.x)),0)/n:W/2,cy=n?S.ch.reduce((s,c)=>s+ty(num(c.y)),0)/n:H/2;
+  const toEdge=p=>{let dx=p[0]-cx,dy=p[1]-cy,l=Math.hypot(dx,dy);if(l<1){dx=1;dy=-1;l=Math.SQRT2}dx/=l;dy/=l;let t=1e9;
+    if(dx>0)t=Math.min(t,(W-30-p[0])/dx);if(dx<0)t=Math.min(t,(30-p[0])/dx);if(dy>0)t=Math.min(t,(H-30-p[1])/dy);if(dy<0)t=Math.min(t,(30-p[1])/dy);t=Math.max(t,50);return[p[0]+dx*t,p[1]+dy*t]};
+  let a=Ai?null:[tx(num(S.A.x)),ty(num(S.A.y))],b=Bi?null:[tx(num(S.B.x)),ty(num(S.B.y))];if(Ai)a=toEdge(b);if(Bi)b=toEdge(a);
+  if(!Ai&&!Bi){g.save();g.setLineDash([6,6]);g.strokeStyle='#ffe14d';g.lineWidth=2;g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo((a[0]+b[0])/2+(b[1]-a[1])*.25,(a[1]+b[1])/2-(b[0]-a[0])*.25,b[0],b[1]);g.stroke();g.restore()}
+  arrow(a[0],a[1],b[0],b[1],'#ffe14d',2.2,Ai||Bi?[8,6]:null,8);
+  const pv=(o,P,nm)=>{const L=contrib(pt(o),false);if(!L.some(d=>d.bad))pill(nm+' = '+sciT(L.reduce((s,d)=>s+d.V,0))+' V',P[0]+14,P[1]+10)};
+  if(Ai)qTxt('A en el ∞ (V = 0)',a[0],a[1],0,-1,'#ffe14d',14,1);else{testQ(S.A,'A');pv(S.A,a,'V_A')}
+  if(Bi)qTxt('B en el ∞ (V = 0)',b[0],b[1],0,-1,'#ffe14d',14,1);else{marker(S.B,'B','#ffe14d');pv(S.B,b,'V_B')}}
+
+let UG=null;
+function drawUnif(){const u=unif(),U=S.U,L=W*.17,R=W*.83,T=H*.16,B=H*.74,my=(T+B)/2,plusL=U.dir>0;UG={L,R,T,B};
+  const gr=g.createLinearGradient(L,0,R,0);gr.addColorStop(0,plusL?'rgba(255,77,94,.22)':'rgba(61,165,255,.22)');gr.addColorStop(1,plusL?'rgba(61,165,255,.22)':'rgba(255,77,94,.22)');g.fillStyle=gr;g.fillRect(L,T,R-L,B-T);
+  g.save();g.setLineDash([3,6]);g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;for(let k=1;k<8;k++){const x=L+(R-L)*k/8;line(x,T,x,B)}g.restore();
+  g.save();g.strokeStyle='rgba(150,215,255,.5)';g.fillStyle='rgba(190,230,255,.85)';g.lineWidth=1.2;g.shadowColor='#3da5ff';g.shadowBlur=6;
+  for(let y=T+18;y<B-6;y+=32){line(L+8,y,R-8,y);for(const f of[.25,.5,.75]){const x=L+(R-L)*f,s=U.dir;g.beginPath();g.moveTo(x+6*s,y);g.lineTo(x-5*s,y-5);g.lineTo(x-5*s,y+5);g.fill()}}g.restore();
+  const plate=(x,pos)=>{const col=pos?'#ff4d5e':'#3da5ff';g.save();g.shadowColor=col;g.shadowBlur=18;g.fillStyle=col;g.fillRect(x-6,T-10,12,B-T+20);g.restore();
+    for(let y=T+6;y<B;y+=30)txt(pos?'+':'−',x+(x<W/2?-18:18),y,col,18,'center')};
+  plate(L,plusL);plate(R,!plusL);
+  txt('V₊ = '+sciT(u.E*u.d)+' V',plusL?L:R,T-28,'#ff8a96',14,'center');txt('V₋ = 0 V',plusL?R:L,T-28,'#86c4ff',14,'center');
+  arrow(W/2-28*U.dir,T-28,W/2+28*U.dir,T-28,'#9fdcff',2.2,null,8);lbl('E','',W/2+(U.dir>0?36:-48),T-26,'#9fdcff');
+  g.strokeStyle='#8a9bc0';g.lineWidth=1.2;line(L,B+22,R,B+22);line(L,B+15,L,B+29);line(R,B+15,R,B+29);
+  txt('d = '+String(U.d).replace('.',',')+' '+U.du,W/2,B+38,'#c9d4ec',14,'center');
+  const X=x=>L+(u.d?x/u.d:0)*(R-L);
+  const mk=(x,n,col)=>{g.save();g.setLineDash([7,5]);g.strokeStyle=col;g.lineWidth=1.8;line(X(x),T+2,X(x),B-2);g.restore();
+    g.fillStyle=col;g.beginPath();g.arc(X(x),T+14,11,0,7);g.fill();g.fillStyle='#0b1322';g.font='700 14px Sora,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(n,X(x),T+15)};
+  mk(u.xi,'i','#6dfca0');mk(u.xf,'f','#ffe14d');
+  txt('V(i) = '+sciT(u.Vi)+' V',X(u.xi),B-14,'#6dfca0',13,'center');txt('V(f) = '+sciT(u.Vf)+' V',X(u.xf),B-36,'#ffe14d',13,'center');
+  if(u.D>0){arrow(X(u.xi),my+70,X(u.xf),my+70,'#dfe6f5',1.6,[5,4]);txt('Δx',(X(u.xi)+X(u.xf))/2,my+84,'#dfe6f5',13,'center')}
+  txt('ΔV = V(f) − V(i) = '+sciT(u.dV)+' V'+(u.dV>0?'  (> 0)':u.dV<0?'  (< 0)':''),W/2,B+62,'#ffe14d',15,'center','Sora');
+  let t=0;if(anim){const k=Math.min(1,(performance.now()-anim.t0)/3000);t=k*u.T}
+  let x=Math.min(Math.max(u.xi+u.s*(u.v0*t+.5*u.as*t*t),0),u.d),v=u.v0+u.as*t;if(u.reach&&anim&&t>=u.T){x=u.xf;v=u.vf}
+  const xe=u.reach?u.xf:(u.sStop!=null?u.xi+u.s*u.sStop:u.xi);g.save();g.setLineDash([5,5]);g.strokeStyle='#ffe14d77';g.lineWidth=2;line(X(u.xi),my,X(xe),my);g.restore();
+  if(!u.reach&&u.sStop>0){g.strokeStyle='#ffe14d';g.lineWidth=2;line(X(xe),my-12,X(xe),my+12);txt('se detiene y vuelve',X(xe),my+48,'#ffe14d',13,'center')}
+  const qc=u.q>=0?'#ff4d5e':'#3da5ff',px=X(x);g.save();g.shadowColor=qc;g.shadowBlur=16;g.fillStyle=qc;g.beginPath();g.arc(px,my,9,0,7);g.fill();g.restore();
+  g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(px,my,9,0,7);g.stroke();
+  if(u.Fx){const dF=Math.sign(u.Fx);arrow(px,my-22,px+56*dF,my-22,'#ffe14d',2.8,null,10);lbl('F','',px+56*dF+(dF>0?6:-20),my-24,'#ffe14d')}
+  if(Math.abs(v)>1e-12&&u.vmax>0){const dv=Math.sign(v)*u.s,Lv=18+48*Math.abs(v)/u.vmax;arrow(px,my+22,px+Lv*dv,my+22,'#6dfca0',2.4,null,8);lbl('v','',px+Lv*dv+(dv>0?6:-18),my+24,'#6dfca0')}
+  if(anim&&performance.now()-anim.t0<3000)requestAnimationFrame(draw)}
+
+function draw(){if(!W)return;LQ=[];OB=[];g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#060a13';g.fillRect(0,0,W,H);
+  if(S.mode==='unif'){drawUnif();return}
+  if(S.show.map)heat();grid();if(S.show.eq)equip();if(S.show.lines)lines();
+  if(S.mode==='fuerza'||S.mode==='campo')drawVec();else if(S.mode==='pot')drawPot();else drawTrab();
+  drawCh();flush()}
+
+/* ---------- cálculos ---------- */
+const TIT={fuerza:'Fuerza sobre q′ en P',campo:'Campo eléctrico en P',pot:'Potencial en P y energía potencial de q′',trab:'Trabajo de A a B y conservación de la energía',unif:'Partícula en un campo uniforme'};
+function intro(pts,withQ){const L=lf();let s='k=9\\cdot10^{9}\\,\\mathrm{N\\,m^2/C^2}';
+  pts.forEach(([n,o])=>{s+=`\\qquad ${n}(${fx(o.x)},\\,${fx(o.y)})\\,\\mathrm{${S.unit}}`+(L!==1?`\\to(${fx(num(o.x)*L)},\\,${fx(num(o.y)*L)})\\,\\mathrm m`:'')});
+  if(withQ)s+=`\\qquad q'=${S.qt.s<0?'-':'+'}${dec(String(num(S.qt.v)))}\\,\\mathrm{${PT[S.qt.p]}}=${sci(qSI(S.qt))}\\,\\mathrm C`;return `<div class="intro">${eq(s)}</div>`}
+function datos(d,Pn){const i=d.i+1,c=S.ch[d.i];let s=eq(`q_{${i}}=${c.s<0?'-':'+'}${dec(String(num(c.v)))}\\,\\mathrm{${PT[c.p]}}=${sci(d.q)}\\,\\mathrm C`);
+  s+=S.unit==='cm'?eq(`Q_{${i}}(${fx(c.x)},\\,${fx(c.y)})\\,\\mathrm{cm}\\to(${fx(d.X)},\\,${fx(d.Y)})\\,\\mathrm m`):eq(`Q_{${i}}(${fx(d.X)},\\,${fx(d.Y)})\\,\\mathrm m`);
+  s+=eq(`\\vec r_{${i}}=\\overrightarrow{Q_{${i}}${Pn}}=(${sci(d.dx)},\\;${sci(d.dy)})\\,\\mathrm m\\qquad r_{${i}}=\\sqrt{(${sci(d.dx)})^2+(${sci(d.dy)})^2}=${sci(d.r)}\\,\\mathrm m`);return s}
+const badN=n=>note(`<span class="warn">${n} coincide con la carga: r = 0 y la expresión no está definida. Mueve el punto.</span>`);
+
+function cardVec(d){const i=d.i+1,F=S.mode==='fuerza',Y=F?'F':'E',u=F?'N':'N/C',qt=qSI(S.qt),qi='q'+SUB[i],V=`\\vec ${Y}_{${i}}`,M=`|${V}|`;
+  let h=`<article class="card${S.sel===d.i?' on':''}" data-sel="${d.i}" style="--c:${COL[d.i%6]}"><h3><i></i>${F?`Fuerza que ejerce ${qi} sobre q′`:`Campo que crea ${qi} en P`}</h3>`;
+  h+=st('Datos en unidades SI',datos(d,'P'));if(d.bad)return h+badN('P')+'</article>';
+  h+=st('Módulo',eq(F?`${M}=k\\dfrac{|q_{${i}}|\\,|q'|}{r_{${i}}^{2}}=9\\cdot10^{9}\\cdot\\dfrac{${sci(Math.abs(d.q))}\\cdot${sci(Math.abs(qt))}}{(${sci(d.r)})^{2}}=${sci(d.mod)}\\,\\mathrm N`
+    :`${M}=k\\dfrac{|q_{${i}}|}{r_{${i}}^{2}}=9\\cdot10^{9}\\cdot\\dfrac{${sci(Math.abs(d.q))}}{(${sci(d.r)})^{2}}=${sci(d.mod)}\\,\\mathrm{N/C}`));
+  const ang=Math.atan2(Math.abs(d.dy),Math.abs(d.dx))*180/Math.PI,cs=+Math.cos(ang*Math.PI/180).toFixed(12),sn=+Math.sin(ang*Math.PI/180).toFixed(12);
+  if(S.meth==='u')h+=st('Dirección',note(`La recta que une ${qi} con P. Vector unitario de ${qi} hacia P:`)+eq(`\\vec u_{r}=\\dfrac{\\vec r_{${i}}}{r_{${i}}}=\\dfrac{(${sci(d.dx)},\\;${sci(d.dy)})}{${sci(d.r)}}=(${sci(d.ux)},\\;${sci(d.uy)})`));
+  else h+=st('Dirección',note(`La recta que une ${qi} con P. Ángulo agudo α que forma con el eje X (triángulo Δx, Δy del dibujo):`)+
+    (Math.abs(d.dx)<1e-12?eq(`\\Delta x=0\\;\\Rightarrow\\;\\text{recta vertical},\\;\\alpha=90^{\\circ}`):eq(`\\alpha=\\arctan\\dfrac{|\\Delta y|}{|\\Delta x|}=\\arctan\\dfrac{${sci(Math.abs(d.dy))}}{${sci(Math.abs(d.dx))}}=${dec(ang.toFixed(1))}^{\\circ}`))+
+    eq(`\\cos\\alpha=${sci(cs)}\\qquad\\sin\\alpha=${sci(sn)}`));
+  const toward=F?d.q*qt<0:d.q<0;let se;
+  if(F&&!qt)se='q′ = 0: no hay fuerza.';
+  else se=F?(d.q*qt>0?`${qi} y q′ tienen el mismo signo → fuerza <b>repulsiva</b>: aleja q′ de ${qi}`:`${qi} y q′ tienen signos opuestos → fuerza <b>atractiva</b>: acerca q′ a ${qi}`)
+    :(d.q>0?`${qi} > 0 → campo <b>saliente</b>: se aleja de ${qi}`:`${qi} < 0 → campo <b>entrante</b>: apunta hacia ${qi}`);
+  if(S.meth==='u'&&!(F&&!qt))se+=toward?' (sentido de −u⃗ᵣ).':' (sentido de u⃗ᵣ).';else se+='.';
+  h+=st('Sentido',note(se+' '+dirWords(d.vx,d.vy)+'.'));
+  if(S.meth==='u')h+=st('Vector',eq(`${V}=k\\dfrac{q_{${i}}${F?"\\,q'":''}}{r_{${i}}^{2}}\\,\\vec u_{r}=${sci(d.f)}\\,(${sci(d.ux)}\\,\\vec{\\imath}${d.uy<0?'-':'+'}${sci(Math.abs(d.uy))}\\,\\vec{\\jmath})`)+eq(`${V}=${vt(d.vx,d.vy,u)}`)+note('El signo de las cargas va dentro de la expresión: es lo que fija el sentido.'));
+  else{const sx=d.vx<0?'-':'+',sy=d.vy<0?'-':'+';h+=st('Componentes',note('Los signos se ponen mirando hacia dónde apunta el vector en el dibujo:')+
+    eq(`${Y}_{${i}x}=${sx}${M}\\cos\\alpha=${sx}${sci(d.mod)}\\cdot${sci(cs)}=${sci(d.vx)}\\,\\mathrm{${u}}`)+eq(`${Y}_{${i}y}=${sy}${M}\\sin\\alpha=${sy}${sci(d.mod)}\\cdot${sci(sn)}=${sci(d.vy)}\\,\\mathrm{${u}}`)+eq(`${V}=${vt(d.vx,d.vy,u)}`))}
+  return h+'</article>'}
+
+function cardRes(D){const F=S.mode==='fuerza',Y=F?'F':'E',u=F?'N':'N/C',qt=qSI(S.qt);
+  let h=`<article class="card res" style="--c:#ffe14d"><h3><i></i>Principio de superposición: ${F?'fuerza total sobre q′':'campo total en P'}</h3>`;
+  if(D.some(d=>d.bad))return h+badN('P')+'</article>';
+  const Sx=D.reduce((a,d)=>a+d.vx,0),Sy=D.reduce((a,d)=>a+d.vy,0),M=Math.hypot(Sx,Sy),mx=Math.max(...D.map(d=>d.mod));
+  const th=((Math.atan2(Sy,Sx)*180/Math.PI)+360)%360;
+  if(D.length===1)h+=note('Con una sola carga no hay superposición: el resultado es el vector de esa carga.');
+  h+=eq(`\\vec ${Y}=${D.map(d=>`\\vec ${Y}_{${d.i+1}}`).join('+')}`);
+  h+=eq(`${Y}_x=${terms(D.map(d=>d.vx))}=${sci(Sx)}\\,\\mathrm{${u}}`)+eq(`${Y}_y=${terms(D.map(d=>d.vy))}=${sci(Sy)}\\,\\mathrm{${u}}`);
+  h+=eq(`\\vec ${Y}=${vt(Sx,Sy,u)}`);
+  if(M<1e-9*mx)return h+note('<b>Resultante nula en P</b>: las contribuciones se anulan.')+'</article>';
+  h+=st('Módulo',eq(`|\\vec ${Y}|=\\sqrt{${Y}_x^{2}+${Y}_y^{2}}=\\sqrt{(${sci(Sx)})^2+(${sci(Sy)})^2}=${sci(M)}\\,\\mathrm{${u}}`));
+  h+=st('Dirección y sentido',eq(`\\theta=${dec(th.toFixed(1))}^{\\circ}`)+note('Ángulo con el semieje X positivo, medido en sentido antihorario. '+dirWords(Sx,Sy)+'.'));
+  if(F&&qt)h+=st('Relación con el campo',eq(`\\vec E_P=\\dfrac{\\vec F}{q'}=${vt(Sx/qt,Sy/qt,'N/C')}`)+note(qt<0?'q′ es negativa: la fuerza y el campo tienen sentidos opuestos.':'q′ es positiva: la fuerza y el campo tienen el mismo sentido.'));
+  if(!F&&qt)h+=st("Si colocamos q′ en P",eq(`\\vec F=q'\\,\\vec E=${sci(qt)}\\cdot(\\ldots)=${vt(Sx*qt,Sy*qt,'N')}`));
+  return h+'</article>'}
+
+function cardPot(d){const i=d.i+1;let h=`<article class="card${S.sel===d.i?' on':''}" data-sel="${d.i}" style="--c:${COL[d.i%6]}"><h3><i></i>Potencial que crea q${SUB[i]} en P</h3>`;
+  h+=st('Datos en unidades SI',datos(d,'P'));if(d.bad)return h+badN('P')+'</article>';
+  return h+st('Potencial',eq(`V_{${i}}=k\\dfrac{q_{${i}}}{r_{${i}}}=9\\cdot10^{9}\\cdot\\dfrac{${sci(d.q)}}{${sci(d.r)}}=${sci(d.V)}\\,\\mathrm V`)+note('Magnitud escalar: el signo de la carga entra en la cuenta y no hay dirección ni sentido.'))+'</article>'}
+function resPot(D){const qt=qSI(S.qt);let h='<article class="card res" style="--c:#ffe14d"><h3><i></i>Superposición: potencial total y energía potencial</h3>';
+  if(D.some(d=>d.bad))return h+badN('P')+'</article>';const V=D.reduce((a,d)=>a+d.V,0);
+  h+=eq(`V_P=\\sum V_i=${terms(D.map(d=>d.V))}=${sci(V)}\\,\\mathrm V`)+note('Suma algebraica de escalares, sin componentes.');
+  h+=st('Energía potencial de q′ en P',eq(`E_{p}=q'\\,V_P=${sci(qt)}\\cdot${par(V)}=${sci(qt*V)}\\,\\mathrm J`)+eq(`E_p=\\sum k\\dfrac{q_i\\,q'}{r_i}`)+
+    note('También es un escalar: nunca se da como vector. '+(qt*V<0?'E<sub>p</sub> < 0: predomina la atracción.':qt*V>0?'E<sub>p</sub> > 0: predomina la repulsión.':'')));
+  return h+'</article>'}
+
+function cardV(list,n){if(!list)return `<article class="card" style="--c:#9fdcff;cursor:default"><h3><i></i>Potencial en ${n}: el infinito</h3>`+eq(`V_{${n}}=V(\\infty)=0`)+note('Es el origen de potenciales: V = kq/r tiende a 0 cuando r → ∞ para cada carga, y por tanto también la suma.')+'</article>';let h=`<article class="card" style="--c:#9fdcff"><h3><i></i>Potencial en ${n}</h3>`;
+  if(list.some(d=>d.bad))return h+badN(n)+'</article>';
+  list.forEach(d=>{const i=d.i+1;h+=eq(`r_{${i}${n}}=${sci(d.r)}\\,\\mathrm m\\qquad V_{${i}}(${n})=9\\cdot10^{9}\\cdot\\dfrac{${sci(d.q)}}{${sci(d.r)}}=${sci(d.V)}\\,\\mathrm V`)});
+  return h+eq(`V_{${n}}=\\sum V_i=${terms(list.map(d=>d.V))}=${sci(list.reduce((a,d)=>a+d.V,0))}\\,\\mathrm V`)+'</article>'}
+function resTrab(A,B){const qt=qSI(S.qt),Ai=!A,Bi=!B;let h='<article class="card res" style="--c:#ffe14d"><h3><i></i>Trabajo para llevar q′ de A a B</h3>';
+  if((A&&A.some(d=>d.bad))||(B&&B.some(d=>d.bad)))return h+note('<span class="warn">A o B coincide con una carga.</span>')+'</article>';
+  const sV=l=>l?l.reduce((a,d)=>a+d.V,0):0,VA=sV(A),VB=sV(B),dE=qt*(VB-VA),Wc=-dE,m=num(S.m),vA=num(S.vA);
+  h+=st('Energía potencial',eq(`E_{p,A}=q'V_A=${sci(qt)}\\cdot${par(VA)}=${sci(qt*VA)}\\,\\mathrm J\\qquad E_{p,B}=q'V_B=${sci(qt)}\\cdot${par(VB)}=${sci(qt*VB)}\\,\\mathrm J`)+
+    eq(`\\Delta E_p=E_{p,B}-E_{p,A}=q'(V_B-V_A)=${sci(dE)}\\,\\mathrm J`)+(Ai||Bi?note('En el infinito V = 0, así que allí E<sub>p</sub> = 0.'):''));
+  h+=st('Trabajo que realiza el campo',eq(`W^{\\,\\text{campo}}_{A\\to B}=-\\Delta E_p=q'(V_A-V_B)=${sci(qt)}\\cdot${par(VA-VB)}=${sci(Wc)}\\,\\mathrm J`)+
+    note(Wc>0?'<b>W > 0</b>: lo realiza el propio campo; el desplazamiento es espontáneo.':Wc<0?'<b>W < 0</b>: no es espontáneo; hay que aportar energía.':'<b>W = 0</b>: A y B están en la misma superficie equipotencial.')+
+    note('No depende del camino seguido: el campo electrostático es conservativo.'));
+  h+=st('Trabajo necesario para desplazarla (agente externo, sin variar E<sub>c</sub>)',eq(`W^{\\,\\text{ext}}_{A\\to B}=-W^{\\,\\text{campo}}_{A\\to B}=\\Delta E_p=${sci(dE)}\\,\\mathrm J`)+
+    note(dE>0?'Positivo: hay que aportar esa energía desde fuera.':dE<0?'Negativo: el campo la llevaría solo; el agente externo tiene que frenarla para que no gane energía cinética.':'Nulo.')+
+    (Ai?note('Traer q′ desde el infinito hasta B: W<sup>ext</sup> = q′V<sub>B</sub> = E<sub>p,B</sub>. Por eso la energía potencial en un punto es el trabajo externo para traer la carga desde el infinito sin variar su E<sub>c</sub>.'):'')+
+    (Bi?note('Llevar q′ desde A hasta el infinito: W<sup>campo</sup> = q′V<sub>A</sub> = E<sub>p,A</sub>; el trabajo externo es −E<sub>p,A</sub>.'):''));
+  const cons=eq(`E_{c,A}+E_{p,A}=E_{c,B}+E_{p,B}`);
+  if(S.tq==='vB')h+=st('Velocidad al llegar a B (solo actúa el campo)',cons+eq(`E_{c,B}=E_{c,A}+W^{\\,\\text{campo}}_{A\\to B}`)+
+    eq(`E_{c,A}=\\tfrac12 m v_A^2=\\tfrac12\\cdot${sci(m)}\\cdot(${sci(vA)})^2=${sci(.5*m*vA*vA)}\\,\\mathrm J`)+
+    eq(`E_{c,B}=${sci(.5*m*vA*vA)}${Wc<0?'-':'+'}${sci(Math.abs(Wc))}=${sci(.5*m*vA*vA+Wc)}\\,\\mathrm J`)+
+    (m<=0?note('Introduce una masa positiva.'):.5*m*vA*vA+Wc>=0?eq(`v_B=\\sqrt{\\dfrac{2E_{c,B}}{m}}=${sci(Math.sqrt(2*(.5*m*vA*vA+Wc)/m))}\\,\\mathrm{m/s}`)
+      :note('<span class="warn">E<sub>c,B</sub> saldría negativa: con esa velocidad inicial q′ no llega a B. Mira la velocidad mínima en el selector «Qué queremos saber».</span>')));
+  else h+=st('Velocidad mínima de lanzamiento en A'+(Bi?' (velocidad de escape)':''),cons+note('Mínima: llega a B justo con E<sub>c,B</sub> = 0.')+
+    eq(`\\tfrac12 m v_{min}^2+E_{p,A}=0+E_{p,B}\;\\Rightarrow\;\\tfrac12 m v_{min}^2=E_{p,B}-E_{p,A}=\\Delta E_p=${sci(dE)}\\,\\mathrm J`)+
+    (m<=0?note('Introduce una masa positiva.'):dE<=0?note('<b>ΔE<sub>p</sub> ≤ 0</b>: no hace falta lanzarla; el campo la lleva hasta B aunque parta del reposo.')
+      :eq(`v_{min}=\\sqrt{\\dfrac{2\\,\\Delta E_p}{m}}=\\sqrt{\\dfrac{2\\cdot${sci(dE)}}{${sci(m)}}}=${sci(Math.sqrt(2*dE/m))}\\,\\mathrm{m/s}`))+
+    note('Se supone que solo actúa la fuerza eléctrica (peso y rozamientos despreciables).'));
+  return h+'</article>'}
+
+function calcUnif(){const u=unif(),U=S.U,du=U.du,dirT=U.dir>0?'hacia la derecha':'hacia la izquierda';
+  const card=(t,b,c='#9fdcff')=>`<article class="card" style="--c:${c};cursor:default"><h3><i></i>${t}</h3>${b}</article>`;
+  let h='<div class="cards">';
+  h+=card('Datos en unidades SI',eq(`E=${sci(u.E)}\\,\\mathrm{N/C}\;(${U.dir>0?'\\rightarrow':'\\leftarrow'})\\qquad d=${dec(String(num(U.d)))}\\,\\mathrm{${du}}=${sci(u.d)}\\,\\mathrm m`)+
+    eq(`x_i=${sci(u.xi)}\\,\\mathrm m\\qquad x_f=${sci(u.xf)}\\,\\mathrm m\\qquad \\Delta x=x_f-x_i=${sci(u.Dx)}\\,\\mathrm m`)+
+    eq(`q=${sci(u.q)}\\,\\mathrm C\\qquad m=${sci(u.m)}\\,\\mathrm{kg}\\qquad v_0=${sci(u.v0)}\\,\\mathrm{m/s}`)+note('Posiciones medidas desde la placa izquierda; v₀ va de i hacia f.'));
+  h+=card('Fuerza eléctrica',st('Módulo',eq(`|\\vec F|=|q|\\,E=${sci(Math.abs(u.q))}\\cdot${sci(u.E)}=${sci(Math.abs(u.Fx))}\\,\\mathrm N`))+
+    st('Dirección',note('La de las líneas de campo: horizontal, perpendicular a las placas.'))+
+    st('Sentido',note(u.q>0?`q > 0 → el mismo que el campo: ${dirT}.`:u.q<0?`q < 0 → contrario al campo: ${U.dir>0?'hacia la izquierda':'hacia la derecha'}.`:'q = 0: no hay fuerza.'))+
+    st('Vector',eq(`\\vec F=q\\,\\vec E=${sci(u.q)}\\cdot(${sci(u.Ex)}\\,\\vec{\\imath})=${sci(u.Fx)}\\,\\vec{\\imath}\\;\\mathrm N`))+
+    st('Comparación con el peso',eq(`P=mg=${sci(u.m)}\\cdot9{,}8=${sci(u.m*9.8)}\\,\\mathrm N\\qquad \\dfrac{|\\vec F|}{P}=${sci(u.m>0?Math.abs(u.Fx)/(u.m*9.8):0)}`)+
+      note(u.m>0&&Math.abs(u.Fx)/(u.m*9.8)>1e3?'El peso es despreciable frente a la fuerza eléctrica.':'Ojo: el peso no es despreciable; habría que tenerlo en cuenta.')),'#ffe14d');
+  h+=card('Aceleración',eq(`a=\\dfrac{|\\vec F|}{m}=\\dfrac{${sci(Math.abs(u.Fx))}}{${sci(u.m)}}=${sci(Math.abs(u.ax))}\\,\\mathrm{m/s^2}`)+note('Constante: movimiento rectilíneo uniformemente acelerado en la dirección del campo. '+(u.D===0?'':u.as>0?'Acelera de i hacia f.':u.as<0?'Frena: la fuerza se opone al avance de i hacia f.':'')));
+  const along=u.Dx*U.dir>0,why=u.D===0?'i y f están en la misma superficie equipotencial: ΔV = 0.':along?'Vamos de i a f <b>en el sentido del campo</b>. Las líneas de campo apuntan siempre hacia potenciales decrecientes, así que V(f) < V(i) y <b>ΔV < 0</b>.':'Vamos de i a f <b>en contra del campo</b>, acercándonos a la placa positiva. El potencial aumenta, así que V(f) > V(i) y <b>ΔV > 0</b>.';
+  h+='<article class="card res" style="--c:#ffe14d"><h3><i></i>Diferencia de potencial entre i y f</h3>'+
+    eq(`V_{+}-V_{-}=E\\,d=${sci(u.E)}\\cdot${sci(u.d)}=${sci(u.E*u.d)}\\,\\mathrm V`)+note('Tomamos V = 0 en la placa negativa, así que V<sub>+</sub> = E·d. Cambiar el origen de potenciales no cambia ΔV.')+
+    eq(`V(x)=${U.dir>0?'E\\,(d-x)':'E\\,x'}\\qquad V_i=${sci(u.Vi)}\\,\\mathrm V\\qquad V_f=${sci(u.Vf)}\\,\\mathrm V`)+
+    eq(`\\Delta V=V_f-V_i=-E_x\\,\\Delta x=-(${sci(u.Ex)})\\cdot${par(u.Dx)}=${sci(u.dV)}\\,\\mathrm V`)+
+    st(`¿Por qué es ${u.dV>0?'positiva':u.dV<0?'negativa':'nula'}?`,note(why)+note('ΔV solo depende del campo y de los puntos, no de la partícula. La carga de la partícula decide el signo de ΔE<sub>p</sub> = qΔV.'))+'</article>';
+  const sp=u.W>0?`<b>W > 0</b>: el desplazamiento es espontáneo. ${u.q>0?'Una carga positiva va sola hacia potenciales menores.':'Una carga negativa va sola hacia potenciales mayores.'}`
+    :u.W<0?`<b>W < 0</b>: el campo se opone. ${u.q>0?'Una carga positiva no va sola hacia potenciales mayores':'Una carga negativa no va sola hacia potenciales menores'}: necesita energía cinética inicial o un agente externo.`:'W = 0.';
+  h+='<article class="card res" style="--c:#ffe14d"><h3><i></i>Energía y movimiento de i a f</h3>'+
+    eq(`\\Delta E_p=q\\,\\Delta V=${sci(u.q)}\\cdot${par(u.dV)}=${sci(u.dEp)}\\,\\mathrm J`)+
+    eq(`W^{\\,\\text{campo}}_{i\\to f}=-\\Delta E_p=-q\\,\\Delta V=${sci(u.W)}\\,\\mathrm J`)+note(sp)+
+    st('Conservación de la energía',eq(`E_{c,i}+E_{p,i}=E_{c,f}+E_{p,f}\;\\Rightarrow\;E_{c,f}=E_{c,i}+W^{\\,\\text{campo}}_{i\\to f}`)+
+      eq(`E_{c,i}=\\tfrac12 m v_0^2=${sci(u.Ec0)}\\,\\mathrm J\\qquad E_{c,f}=${sci(u.Ecf)}\\,\\mathrm J`)+
+      (u.D===0?note('i y f coinciden.'):u.reach?eq(`v_f=\\sqrt{\\dfrac{2E_{c,f}}{m}}=${sci(u.vf)}\\,\\mathrm{m/s}`)+note('Llega a f.')
+        :u.sStop!=null?eq(`E_{c,i}=|\\vec F|\\,s\;\\Rightarrow\;s=\\dfrac{E_{c,i}}{|\\vec F|}=${sci(u.sStop)}\\,\\mathrm m`)+note('No llega a f: se detiene a esa distancia de i y vuelve hacia atrás.')
+        :note('<span class="warn">Partiendo del reposo, la fuerza la aleja de f: no llega.</span>')))+
+    (u.W<0&&u.D>0?st('Velocidad mínima en i para llegar a f',eq(`\\tfrac12 m v_{min}^2=-W^{\\,\\text{campo}}=q\\,\\Delta V\;\\Rightarrow\;v_{min}=\\sqrt{\\dfrac{2\\,q\\,\\Delta V}{m}}=${sci(u.vmin)}\\,\\mathrm{m/s}`)):'')+'</article>';
+  return h+'</div>'}
+const calcEl=document.getElementById('calc');
+function calc(){const m=S.mode;document.getElementById('ctitle').textContent=TIT[m];document.getElementById('meth').hidden=!(m==='fuerza'||m==='campo');
+  let h='';
+  if(m==='fuerza'||m==='campo'){const D=contrib(pt(S.P),m==='fuerza');h=intro([['P',S.P]],m==='fuerza')+'<div class="cards">'+D.map(cardVec).join('')+cardRes(D)+'</div>'}
+  else if(m==='pot'){const D=contrib(pt(S.P),false);h=intro([['P',S.P]],true)+'<div class="cards">'+D.map(cardPot).join('')+resPot(D)+'</div>'}
+  else if(m==='trab'){const Ai=S.Aw==='inf',Bi=S.Bw==='inf';if(Ai&&Bi)h=note('<span class="warn">A y B no pueden estar los dos en el infinito.</span>');else{const A=Ai?null:contrib(pt(S.A),false),B=Bi?null:contrib(pt(S.B),false),pts=[];if(!Ai)pts.push(['A',S.A]);if(!Bi)pts.push(['B',S.B]);h=intro(pts,true)+'<div class="cards">'+cardV(A,'A')+cardV(B,'B')+resTrab(A,B)+'</div>'}}
+  else h=calcUnif();
+  calcEl.innerHTML=h}
+
+/* ---------- panel ---------- */
+const panelEl=document.getElementById('panel');
+const pfo=s=>Object.keys(PF).map(k=>`<option${k===s?' selected':''}>${k}</option>`).join('');
+const inp=(k,v,id='',lab='')=>`<input type="text" inputmode="decimal" data-k="${k}" value="${esc(v)}"${id?` id="${id}"`:''}${lab?` aria-label="${lab}"`:''}>`;
+const qline=(p,o)=>`<div class="qline"><button class="sg ${o.s>0?'pos':'neg'}" data-act="sg" data-p="${p}" aria-label="Cambiar signo">${o.s>0?'+':'−'}</button>${inp(p+'.v',o.v,'','Valor')}<select data-k="${p}.p" aria-label="Unidad">${pfo(o.p)}</select></div>`;
+const xy=(id,p,o,n)=>`<div class="row"><label class="f"><span>${n} x</span>${inp(p+'.x',o.x,id+'x')}</label><label class="f"><span>y</span>${inp(p+'.y',o.y,id+'y')}</label></div>`;
+const sel=(k,opts,v,id='')=>`<select data-k="${k}"${id?` id="${id}"`:''}>${opts.map(([a,b])=>`<option value="${a}"${String(a)===String(v)?' selected':''}>${b}</option>`).join('')}</select>`;
+function panel(){const m=S.mode;let h='';
+  if(m!=='unif'){
+    h+=`<section><div class="ph"><h3>Cargas fuente</h3><span class="small" style="margin:0">${S.ch.length} de 6</span></div>
+      <label class="lab" for="pre">Configuración de partida</label>${sel('pre',Object.entries(PRE).map(([k,p])=>[k,p.n]),S.pre,'pre')}
+      <div style="margin-top:10px">${S.ch.map((c,i)=>`<div class="qrow" style="--c:${COL[i%6]}"><b>q${SUB[i+1]}</b><button class="sg ${c.s>0?'pos':'neg'}" data-act="sg" data-p="ch.${i}" aria-label="Signo de q${i+1}">${c.s>0?'+':'−'}</button>${inp(`ch.${i}.v`,c.v,'',`Valor de q${i+1}`)}<select data-k="ch.${i}.p" aria-label="Unidad de q${i+1}">${pfo(c.p)}</select><button class="del" data-act="del" data-i="${i}" aria-label="Quitar q${i+1}"${S.ch.length<2?' disabled':''}>×</button><div class="qs"><input type="range" min="-10" max="10" step="0.1" value="${qUC(c)}" data-qs="${i}" aria-label="Valor de q${i+1} entre −10 y +10 µC"><output id="qo${i}">${fmtQ(c)}</output></div><div class="xy"><label class="f"><span>x</span>${inp(`ch.${i}.x`,c.x,`c${i}x`)}</label><label class="f"><span>y</span>${inp(`ch.${i}.y`,c.y,`c${i}y`)}</label></div></div>`).join('')}</div>
+      <div class="opts"><button class="btn" data-act="add"${S.ch.length>=6?' disabled':''}>+ Añadir carga</button>
+      <label>Coordenadas en ${sel('unit',[['m','m'],['cm','cm']],S.unit)}</label>
+      <label><input type="checkbox" data-k="snap"${S.snap?' checked':''}> Ajustar a la cuadrícula</label></div></section>`;
+    if(m!=='trab')h+=`<section><h3>Punto P</h3>${xy('p','P',S.P,'P')}</section>`;
+    if(m!=='campo')h+=`<section><h3>Carga de prueba q′</h3>${qline('qt',S.qt)}${m==='trab'?'<p class="small">Se traslada de A a B.</p>':''}</section>`;
+    else h+=`<section><h3>Carga de prueba q′ (opcional)</h3>${qline('qt',S.qt)}<p class="small">Se usa para calcular F = q′·E al final.</p></section>`;
+    if(m==='trab')h+=`<section><h3>Puntos A y B</h3><div class="row"><label><span class="lab">A es</span>${sel('Aw',[['p','un punto'],['inf','el infinito']],S.Aw)}</label><label><span class="lab">B es</span>${sel('Bw',[['p','un punto'],['inf','el infinito']],S.Bw)}</label></div>
+      ${S.Aw==='p'?xy('a','A',S.A,'A'):''}${S.Bw==='p'?xy('b','B',S.B,'B'):''}</section>
+      <section><h3>Qué queremos saber</h3>${sel('tq',[['vB','Velocidad al llegar a B (conocida en A)'],['vmin','Velocidad mínima en A para llegar a B']],S.tq)}
+      <div class="row"><label><span class="lab">Masa de q′ (kg)</span>${inp('m',S.m)}</label>${S.tq==='vB'?`<label><span class="lab">Velocidad en A (m/s)</span>${inp('vA',S.vA)}</label>`:''}</div>
+      <p class="small">El trabajo de A a B se calcula siempre.</p></section>`;
+  }else{const U=S.U;
+    h+=`<section><h3>Campo entre placas</h3><div class="row"><label><span class="lab">E (N/C)</span>${inp('U.E',U.E)}</label><label><span class="lab">Sentido de E</span>${sel('U.dir',[[1,'→ derecha'],[-1,'← izquierda']],U.dir)}</label></div>
+      <div class="row"><label><span class="lab">Separación d</span>${inp('U.d',U.d)}</label><label><span class="lab">Unidad</span>${sel('U.du',[['m','m'],['cm','cm'],['mm','mm']],U.du)}</label></div></section>
+      <section><h3>Partícula</h3>${sel('U.pre',Object.entries(UPRE).map(([k,p])=>[k,p[0]]),U.pre,'upre')}
+      <span class="lab">Carga</span>${qline('U.q',U.q)}
+      <div class="row"><label><span class="lab">Masa (kg)</span>${inp('U.m',U.m)}</label><label><span class="lab">v₀ de i hacia f (m/s)</span>${inp('U.v0',U.v0)}</label></div>
+      <div class="row"><label><span class="lab">Inicio x<sub>i</sub> (${U.du})</span>${inp('U.xi',U.xi,'uxi')}</label><label><span class="lab">Final x<sub>f</sub> (${U.du})</span>${inp('U.xf',U.xf,'uxf')}</label></div>
+      <p class="small">Medidas desde la placa izquierda (de 0 a d). También puedes arrastrar las marcas i y f del dibujo.</p>
+      <div class="opts"><button class="btn pri" data-act="play">Lanzar</button><button class="btn" data-act="reset">Reiniciar</button></div>
+      <p class="small">Escribe potencias como 1.6e-19 o 9,11e-31.</p></section>`}
+  panelEl.innerHTML=h;
+  const vm=m==='fuerza'||m==='campo',Y=m==='fuerza'?'F':'E',ck=k=>getP(k)?' checked':'';
+  document.getElementById('vtg').innerHTML=vm?`<span class="tgl">Vectores</span>${S.ch.map((c,i)=>`<label class="chip v" style="--c:${COL[i%6]}"><input type="checkbox" data-vis="${i}"${c.off?'':' checked'}><i></i> ${Y}${SUB[i+1]}</label>`).join('')}
+    <label class="chip v" style="--c:#ffe14d"><input type="checkbox" data-k="show.res"${ck('show.res')}><i></i> Resultante ${Y}</label>
+    <button class="chip mini" data-act="vall">Todos</button><button class="chip mini" data-act="vnone">Ninguno</button>`:'';
+  document.getElementById('tg2').innerHTML=m==='unif'?'':`<span class="tgl">Ayudas</span>
+    <label class="chip"><input type="checkbox" data-k="show.r"${ck('show.r')}> Rectas r (carga → punto)</label>`+(vm?`
+    <label class="chip"><input type="checkbox" data-k="show.ur"${ck('show.ur')}> <span>${S.meth==='u'?'Vector uᵣ':'Triángulo y ángulo α'} de la carga seleccionada</span></label>
+    <label class="chip">Descomponer <select data-k="comp" aria-label="Qué vector descomponer">${[['sel','carga seleccionada'],['res','resultante'],['all','todas'],['no','ninguna']].map(([a,b])=>`<option value="${a}"${S.comp===a?' selected':''}>${b}</option>`).join('')}</select></label>`:'');
+  document.getElementById('tg').hidden=m==='unif';document.getElementById('hint').textContent=m==='unif'?'Arrastra las marcas i y f · pulsa «Lanzar»':'Arrastra las cargas y los puntos · vectores a escala entre sí'}
+function syncToggles(){document.querySelectorAll('#tg input').forEach(i=>i.checked=getP(i.dataset.k))}
+const getP=p=>p.split('.').reduce((o,k)=>o[k],S);
+const setP=(p,v)=>{const a=p.split('.'),k=a.pop();a.reduce((o,k2)=>o[k2],S)[k]=v};
+const qUC=c=>+Math.min(10,Math.max(-10,qSI(c)/1e-6)).toFixed(1);
+const fmtQ=c=>{const u=+(qSI(c)/1e-6).toFixed(2);return(u>0?'+':u<0?'−':'')+String(Math.abs(u)).replace('.',',')+' µC'};
+function syncQS(i){const c=S.ch[i];if(!c)return;const r=document.querySelector(`[data-qs="${i}"]`),o=document.getElementById('qo'+i);
+  if(r&&r!==document.activeElement)r.value=qUC(c);if(o)o.textContent=fmtQ(c)}
+function syncXY(){const set=(id,v)=>{const e=document.getElementById(id);if(e&&e!==document.activeElement)e.value=v};
+  S.ch.forEach((c,i)=>{set(`c${i}x`,c.x);set(`c${i}y`,c.y)});set('px',S.P.x);set('py',S.P.y);set('ax',S.A.x);set('ay',S.A.y);set('bx',S.B.x);set('by',S.B.y)}
+let pend=0;function refresh(){if(pend)return;pend=1;requestAnimationFrame(()=>{pend=0;draw();calc()})}
+
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.vis!==undefined){S.ch[+t.dataset.vis].off=!t.checked;refresh();return}
+  if(t.dataset.qs!==undefined){const i=+t.dataset.qs,c=S.ch[i],v=+(+t.value).toFixed(1);c.p='µC';c.s=v<0?-1:1;c.v=String(Math.abs(v));
+    const row=t.closest('.qrow'),tin=row.querySelector(`[data-k="ch.${i}.v"]`),sp=row.querySelector(`[data-k="ch.${i}.p"]`),sb=row.querySelector('.sg');
+    if(tin)tin.value=c.v;if(sp)sp.value='µC';if(sb){sb.className='sg '+(c.s>0?'pos':'neg');sb.textContent=c.s>0?'+':'−'}
+    syncQS(i);anim=null;refresh();return}
+  const k=t.dataset.k;if(!k)return;
+  let v=t.type==='checkbox'?t.checked:t.value;if(k==='U.dir')v=+v;
+  if(k==='pre'){preset(v);panel()}else if(k==='U.pre'){applyU(v);panel()}else{setP(k,v);if(['Aw','Bw','tq','U.du'].includes(k))panel();const mq=k.match(/^ch\.(\d+)\.[vp]$/);if(mq)syncQS(+mq[1])}
+  if(k.startsWith('U.q')||k==='U.m'){S.U.pre='c';const s=document.getElementById('upre');if(s)s.value='c'}
+  anim=null;refresh()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-mode],[data-meth],[data-sel]');if(!b||b.disabled)return;
+  if(b.dataset.mode){S.mode=b.dataset.mode;S.show.map=S.mode==='pot'||S.mode==='trab';syncToggles();anim=null;
+    document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));panel();refresh();return}
+  if(b.dataset.meth){S.meth=b.dataset.meth;document.querySelectorAll('#meth button').forEach(x=>x.setAttribute('aria-pressed',x===b));panel();refresh();return}
+  const a=b.dataset.act;
+  if(!a){if(S.sel!==+b.dataset.sel){S.sel=+b.dataset.sel;refresh()}return}
+  if(a==='sg'){getP(b.dataset.p).s*=-1;if(b.dataset.p==='U.q')S.U.pre='c';panel()}
+  else if(a==='add'&&S.ch.length<6){const n=S.ch.length;S.ch.push({x:[-1,1,-3,3,0,0][n],y:n%2?-3:-2,v:'1',p:'µC',s:n%2?-1:1});S.sel=n;panel()}
+  else if(a==='del'&&S.ch.length>1){S.ch.splice(+b.dataset.i,1);S.sel=Math.min(S.sel,S.ch.length-1);panel()}
+  else if(a==='play'){anim={t0:performance.now()-(matchMedia('(prefers-reduced-motion: reduce)').matches?3000:0)};draw();return}
+  else if(a==='reset'){anim=null}
+  else if(a==='vall'||a==='vnone'){S.ch.forEach(c=>c.off=a==='vnone');panel()}
+  refresh()});
+
+/* ---------- arrastre ---------- */
+let drag=null;
+const mpos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function cands(){const c=[];if(S.mode==='unif')return c;S.ch.forEach((o,i)=>c.push([o,i]));if(S.mode==='trab'){if(S.Aw==='p')c.push([S.A,-1]);if(S.Bw==='p')c.push([S.B,-1])}else c.push([S.P,-1]);return c}
+function pick(mx,my){let best=null,bd=24;for(const[o,i]of cands()){const d=Math.hypot(tx(num(o.x))-mx,ty(num(o.y))-my);if(d<bd){bd=d;best=[o,i]}}return best}
+let dragU=null;
+function pickU(mx,my){if(!UG)return null;const dd=num(S.U.d);if(!(dd>0))return null;for(const k of['xf','xi']){const px=UG.L+num(S.U[k])/dd*(UG.R-UG.L);if(Math.abs(mx-px)<16&&my>UG.T-10&&my<UG.B+10)return k}return null}
+cv.addEventListener('pointerdown',e=>{const[mx,my]=mpos(e);if(S.mode==='unif'){const k=pickU(mx,my);if(k){dragU=k;cv.setPointerCapture(e.pointerId);e.preventDefault()}return}const p=pick(mx,my);if(!p)return;drag=p;if(p[1]>=0)S.sel=p[1];cv.setPointerCapture(e.pointerId);e.preventDefault();refresh()});
+cv.addEventListener('pointermove',e=>{const[mx,my]=mpos(e);
+  if(dragU){const dd=num(S.U.d),stp=dd/20;let v=(mx-UG.L)/(UG.R-UG.L)*dd;v=Math.min(Math.max(Math.round(v/stp)*stp,0),dd);S.U[dragU]=String(+v.toFixed(4));const el=document.getElementById(dragU==='xi'?'uxi':'uxf');if(el)el.value=S.U[dragU];anim=null;refresh();return}
+  if(!drag){cv.style.cursor=(S.mode==='unif'?pickU(mx,my):pick(mx,my))?'grab':'default';return}
+  const s=S.snap?.5:.05,cl=(v,a,b)=>Math.min(Math.max(v,a),b);
+  drag[0].x=+(Math.round(cl(wx(mx),wx(0),wx(W))/s)*s).toFixed(2);drag[0].y=+(Math.round(cl(wy(my),wy(H),wy(0))/s)*s).toFixed(2);
+  cv.style.cursor='grabbing';syncXY();refresh()});
+const end=()=>{drag=null;dragU=null;cv.style.cursor='default'};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+const ro=new ResizeObserver(resize);ro.observe(cv);
+panel();resize();calc();
+}
+</script>
+</body>
+</html>
