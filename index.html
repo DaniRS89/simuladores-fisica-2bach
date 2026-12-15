@@ -1,17 +1,249 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nueva página</title>
-  <style>
-    body {
-      margin: 0;
-      font-family: system-ui, sans-serif;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simuladores de Física · 1º de Bachillerato</title>
+<meta name="description" content="Simuladores interactivos de Física para 1º de Bachillerato: mueve, cambia valores y sigue los cálculos paso a paso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#060a13;--bg2:#0b1322;--bg3:#111c30;--line:#1d2b47;--ink:#e9effc;--mut:#9aa9c6;--pos:#ff4d5e;--neg:#3da5ff;--acc:#ffe14d}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,system-ui,sans-serif;line-height:1.08;margin:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.in{max-width:1180px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* barra superior */
+.nav{position:absolute;top:0;left:0;right:0;z-index:3}
+.nav .in{display:flex;justify-content:space-between;align-items:center;height:72px}
+.brand{display:flex;align-items:center;gap:10px;font-family:Sora,sans-serif;font-weight:700;font-size:17px;text-decoration:none}
+.brand small{display:block;font:600 12px Inter,sans-serif;color:var(--mut);letter-spacing:.04em}
+.nav nav{display:flex;gap:18px}
+.nav nav a{color:var(--mut);text-decoration:none;font-weight:600;font-size:15px;padding:10px 2px}
+.nav nav a:hover{color:var(--ink)}
+@media(max-width:600px){.nav nav{display:none}}
+
+/* portada */
+.hero{position:relative;min-height:min(94vh,860px);display:flex;align-items:center;overflow:hidden;border-bottom:1px solid var(--line)}
+#field{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(6,10,19,.94) 0%,rgba(6,10,19,.7) 38%,rgba(6,10,19,0) 70%),linear-gradient(0deg,var(--bg) 0%,rgba(6,10,19,0) 22%)}
+@media(max-width:760px){.hero::after{background:linear-gradient(180deg,rgba(6,10,19,.55),rgba(6,10,19,.8) 60%,var(--bg))}}
+.hero .in{position:relative;z-index:2;width:100%;padding-top:110px;padding-bottom:90px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;padding:7px 16px;border:1px solid var(--line);border-radius:999px;background:rgba(11,19,34,.75);color:#c3cee6;font-size:14px;font-weight:600;backdrop-filter:blur(6px)}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 12px var(--acc)}
+.hero h1{font-size:clamp(44px,7.4vw,92px);letter-spacing:-.025em;margin:22px 0 20px;max-width:11ch}
+.hero h1 .g{background:linear-gradient(90deg,#ff6b7a,#c08bff 50%,#4fb2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{color:#c3cee6;font-size:clamp(17px,1.7vw,21px);max-width:44ch;margin:0 0 32px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid var(--line);background:rgba(11,19,34,.75);backdrop-filter:blur(6px);transition:transform .15s,box-shadow .2s,border-color .2s}
+.btn:hover{transform:translateY(-2px);border-color:#3a4f80}
+.btn.pri{background:var(--acc);color:#1a1400;border:0;box-shadow:0 10px 34px rgba(255,225,77,.25)}
+.btn.pri:hover{box-shadow:0 12px 44px rgba(255,225,77,.42)}
+.btn svg{flex:none}
+.stats{display:flex;flex-wrap:wrap;gap:16px 36px;margin-top:52px;color:var(--mut);font-size:14px;max-width:620px}
+.stats div{border-left:2px solid var(--line);padding-left:14px}
+.stats b{display:block;font-family:Sora,sans-serif;font-size:24px;color:var(--ink);line-height:1.2}
+
+/* secciones */
+.sec{padding:84px 0}
+.sh{margin-bottom:30px}
+.kick{font:700 13px Sora,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.sh h2{font-size:clamp(30px,4vw,46px);margin-top:10px}
+.sh p{color:var(--mut);margin:10px 0 0;max-width:58ch;font-size:17px}
+
+/* tarjetas de tema */
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.topic{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);border:1px solid var(--line);border-radius:26px;overflow:hidden;text-decoration:none;
+  background:radial-gradient(120% 120% at 100% 0%,#1d1630 0%,transparent 55%),linear-gradient(160deg,#111a30,#0b1322 60%);transition:border-color .2s,transform .2s,box-shadow .2s}
+.topic:hover{border-color:#41598f;transform:translateY(-3px);box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.topic:hover .go{box-shadow:0 10px 36px rgba(255,225,77,.4)}
+.thumb{position:relative;min-height:340px;background:#060a13;border-right:1px solid var(--line)}
+.thumb canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.badge{position:absolute;left:16px;top:16px;z-index:1;padding:5px 12px;border-radius:999px;background:rgba(109,252,160,.12);border:1px solid rgba(109,252,160,.35);color:#8dffb6;font-size:13px;font-weight:600}
+@media(max-width:840px){.topic{grid-template-columns:1fr}.thumb{min-height:240px;border-right:0;border-bottom:1px solid var(--line)}}
+.tb{padding:34px 32px;display:flex;flex-direction:column}
+.num{font:700 14px Sora,sans-serif;color:var(--acc);letter-spacing:.14em;text-transform:uppercase}
+.tb h3{font-size:clamp(28px,3.2vw,38px);margin:10px 0 14px}
+.tb p{color:#b5c1da;margin:0 0 20px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0 0 28px}
+.tags li{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;background:var(--bg3);border:1px solid var(--line);font-size:14px}
+.tags li i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.go{align-self:flex-start;margin-top:auto;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;background:var(--acc);color:#1a1400;font-weight:600;transition:box-shadow .2s}
+.soon{border:1px dashed #2a3b5e;border-radius:26px;padding:30px;color:var(--mut);display:flex;gap:18px;align-items:center}
+.soon .ic{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--bg2);border:1px solid var(--line);color:var(--acc);font:700 24px Sora,sans-serif}
+.soon h3{font-size:20px;color:var(--ink);margin-bottom:4px}
+.soon p{margin:0}
+
+/* cómo se usa */
+.how{border-top:1px solid var(--line);background:linear-gradient(180deg,var(--bg2),var(--bg) 70%)}
+.steps{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));counter-reset:s}
+.step{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:26px}
+.step .n{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font:700 18px Sora,sans-serif;color:#1a1400;background:var(--c);box-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent);margin-bottom:16px}
+.step h3{font-size:20px;margin-bottom:8px}
+.step p{color:var(--mut);margin:0}
+
+footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--mut);font-size:14px}
+footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+</style>
 </head>
 <body>
 
+<header class="nav">
+  <div class="in">
+    <a class="brand" href="#inicio" aria-label="Inicio">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><defs><radialGradient id="lg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe14d"/><stop offset="1" stop-color="#ffe14d" stop-opacity="0"/></radialGradient></defs><circle cx="17" cy="17" r="17" fill="url(#lg)" opacity=".35"/><ellipse cx="17" cy="17" rx="14" ry="5.5" fill="none" stroke="#4fb2ff" stroke-width="1.6" transform="rotate(30 17 17)"/><ellipse cx="17" cy="17" rx="14" ry="5.5" fill="none" stroke="#ff6b7a" stroke-width="1.6" transform="rotate(-30 17 17)"/><circle cx="17" cy="17" r="3.6" fill="#ffe14d"/></svg>
+      <span>Física interactiva<small>1º de Bachillerato</small></span>
+    </a>
+    <nav aria-label="Secciones"><a href="#temas">Temas</a><a href="#como">Cómo se usa</a></nav>
+  </div>
+</header>
+
+<main id="inicio">
+  <section class="hero">
+    <canvas id="field" aria-hidden="true"></canvas>
+    <div class="in">
+      <span class="eyebrow"><i></i>Física y Química · 1º de Bachillerato</span>
+      <h1>Ver la Física <span class="g">en movimiento</span></h1>
+      <p class="lead">Simuladores para experimentar con cada tema del curso: arrastra, cambia los valores y sigue los cálculos paso a paso, como en un examen.</p>
+      <div class="cta">
+        <a class="btn pri" href="Simulador%20de%20campo%20el%C3%A9ctrico.html">Abrir Tema 9
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="btn" href="#temas">Ver los temas</a>
+      </div>
+      <div class="stats">
+        <div><b>Interactivo</b>Arrastra y modifica todo</div>
+        <div><b>Paso a paso</b>Módulo, dirección y sentido</div>
+        <div><b>En cualquier sitio</b>Ordenador, tablet y móvil</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="temas">
+    <div class="in">
+      <div class="sh">
+        <span class="kick">Temas</span>
+        <h2>Elige un simulador</h2>
+        <p>Cada simulador acompaña a un tema del libro. Empieza por el que estés estudiando.</p>
+      </div>
+      <div class="grid">
+        <a class="topic" href="Simulador%20de%20campo%20el%C3%A9ctrico.html">
+          <div class="thumb"><span class="badge">Disponible</span><canvas id="thumb" aria-hidden="true"></canvas></div>
+          <div class="tb">
+            <span class="num">Tema 9</span>
+            <h3>Interacción electrostática</h3>
+            <p>Coloca cargas puntuales, cambia su valor con un deslizador y observa las líneas de campo y las superficies equipotenciales. Calcula fuerzas, campos, potenciales y energía con el principio de superposición.</p>
+            <ul class="tags">
+              <li style="--c:#ff7a59"><i></i>Ley de Coulomb</li>
+              <li style="--c:#4fd1ff"><i></i>Campo eléctrico</li>
+              <li style="--c:#c08bff"><i></i>Potencial y energía potencial</li>
+              <li style="--c:#6dfca0"><i></i>Trabajo y energía</li>
+              <li style="--c:#ffe14d"><i></i>Campo uniforme</li>
+            </ul>
+            <span class="go">Abrir simulador
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </div>
+        </a>
+        <div class="soon">
+          <span class="ic" aria-hidden="true">+</span>
+          <div><h3>Más temas en camino</h3><p>Iremos añadiendo simuladores para el resto de temas del curso.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec how" id="como">
+    <div class="in">
+      <div class="sh">
+        <span class="kick">Cómo se usa</span>
+        <h2>Tres pasos para aprender jugando</h2>
+      </div>
+      <div class="steps">
+        <div class="step" style="--c:#ff6b7a"><div class="n">1</div><h3>Elige el tema</h3><p>Abre el simulador del tema que estés trabajando en clase.</p></div>
+        <div class="step" style="--c:#c08bff"><div class="n">2</div><h3>Experimenta</h3><p>Arrastra los objetos y cambia los valores. Mira qué cambia y qué se mantiene.</p></div>
+        <div class="step" style="--c:#4fb2ff"><div class="n">3</div><h3>Comprueba los cálculos</h3><p>Debajo de cada simulador tienes la resolución completa, ordenada como en un examen.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="in"><span>Física interactiva · 1º de Bachillerato</span><span>Funciona en ordenador, tablet y móvil</span></div>
+</footer>
+
+<script>
+{
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* campo de varias cargas en píxeles, con un pequeño suavizado cerca de cada carga */
+function field(ch,x,y){let ex=0,ey=0;for(const c of ch){const dx=x-c.x,dy=y-c.y,r2=dx*dx+dy*dy+40,f=c.q/(r2*Math.sqrt(r2));ex+=f*dx;ey+=f*dy}return[ex,ey]}
+function pot(ch,x,y){let v=0;for(const c of ch)v+=c.q/Math.sqrt((x-c.x)**2+(y-c.y)**2+40);return v}
+
+function drawCharge(g,c,R){const col=c.q>0?'255,77,94':'61,165,255';
+  const gr=g.createRadialGradient(c.x,c.y,2,c.x,c.y,R*3.4);gr.addColorStop(0,`rgba(${col},.8)`);gr.addColorStop(1,`rgba(${col},0)`);
+  g.fillStyle=gr;g.beginPath();g.arc(c.x,c.y,R*3.4,0,7);g.fill();
+  g.fillStyle=`rgb(${col})`;g.beginPath();g.arc(c.x,c.y,R,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1.3;g.stroke();
+  g.fillStyle='#fff';g.font=`700 ${Math.round(R*1.35)}px Inter,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(c.q>0?'+':'−',c.x,c.y+1)}
+
+/* líneas de campo estáticas (igual que en el simulador) */
+function traceLines(g,ch,W,H,R,per){const qm=Math.max(...ch.map(c=>Math.abs(c.q)));
+  g.save();g.strokeStyle='rgba(150,215,255,.6)';g.lineWidth=1.3;g.shadowColor='#3da5ff';g.shadowBlur=7;
+  ch.forEach((c0,k)=>{const n=Math.max(6,Math.round(per*Math.abs(c0.q)/qm)),dir=Math.sign(c0.q),h=3*dir;
+    for(let m=0;m<n;m++){const a=2*Math.PI*(m+.5)/n;let x=c0.x+(R+2)*Math.cos(a),y=c0.y+(R+2)*Math.sin(a),end=false;const pts=[[x,y]];
+      for(let s=0;s<1600;s++){const[ex,ey]=field(ch,x,y),mm=Math.hypot(ex,ey);if(!mm)break;x+=ex/mm*h;y+=ey/mm*h;pts.push([x,y]);
+        if(x<-20||x>W+20||y<-20||y>H+20)break;if(ch.some((c,j)=>(j!==k||s>4)&&Math.hypot(x-c.x,y-c.y)<R)){end=true;break}}
+      if(dir<0&&end)continue;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()}});
+  g.restore()}
+
+function setup(cv){const g=cv.getContext('2d');const o={g,W:0,H:0};
+  o.fit=()=>{const dpr=devicePixelRatio||1;o.W=cv.clientWidth;o.H=cv.clientHeight;cv.width=Math.round(o.W*dpr);cv.height=Math.round(o.H*dpr);g.setTransform(dpr,0,0,dpr,0,0)};return o}
+
+/* ---------- fondo animado de la portada ---------- */
+const H0=setup(document.getElementById('field'));
+const base=[{q:2,bx:.66,by:.40,ax:.03,ay:.05,w:.00021,p:0},{q:-2,bx:.86,by:.66,ax:.035,ay:.04,w:.00017,p:2},{q:1,bx:.80,by:.20,ax:.03,ay:.03,w:.00025,p:4},{q:-1,bx:.56,by:.78,ax:.04,ay:.03,w:.00019,p:1}];
+let ch=[],parts=[],running=true,visible=true;
+const narrow=()=>H0.W<760;
+function placeCharges(t){ch=base.map(b=>{const bx=narrow()?.15+(b.bx-.5)*1.6:b.bx;return{q:b.q,x:(bx+b.ax*Math.sin(t*b.w+b.p))*H0.W,y:(b.by+b.ay*Math.cos(t*b.w*1.3+b.p))*H0.H}})}
+const R0=()=>narrow()?11:14;
+function spawn(p){const pos=ch.filter(c=>c.q>0),tot=pos.reduce((s,c)=>s+c.q,0);let r=Math.random()*tot,c=pos[0];for(const k of pos){r-=k.q;if(r<=0){c=k;break}}
+  const a=Math.random()*Math.PI*2,d=R0()+3+Math.random()*6;p.x=c.x+Math.cos(a)*d;p.y=c.y+Math.sin(a)*d;p.age=0;p.max=260+Math.random()*420}
+function advance(p,W,H,R){const[ex,ey]=field(ch,p.x,p.y),m=Math.hypot(ex,ey);if(!m){spawn(p);return null}
+  const ox=p.x,oy=p.y;p.x+=ex/m*2.2;p.y+=ey/m*2.2;p.age++;
+  if(p.age>p.max||p.x<-10||p.x>W+10||p.y<-10||p.y>H+10||ch.some(c=>c.q<0&&Math.hypot(p.x-c.x,p.y-c.y)<R)){spawn(p);return null}return[ox,oy]}
+function resetHero(){H0.fit();placeCharges(performance.now());const n=narrow()?170:340,W=H0.W,H=H0.H,R=R0();
+  /* reparte las partículas a lo largo de las líneas antes del primer fotograma */
+  parts=Array.from({length:n},()=>{const p={};spawn(p);const k=Math.random()*p.max;for(let i=0;i<k;i++)if(!advance(p,W,H,R))break;return p});
+  const g=H0.g;g.fillStyle='#060a13';g.fillRect(0,0,H0.W,H0.H);if(RM){traceLines(g,ch,H0.W,H0.H,R0(),22);ch.forEach(c=>drawCharge(g,c,R0()))}}
+function frame(t){if(!running||!visible||RM)return;const g=H0.g,W=H0.W,H=H0.H,R=R0();
+  g.globalCompositeOperation='source-over';g.fillStyle='rgba(6,10,19,.07)';g.fillRect(0,0,W,H);placeCharges(t);
+  const warm=new Path2D(),cold=new Path2D();
+  for(const p of parts){const o=advance(p,W,H,R);if(!o)continue;const path=pot(ch,o[0],o[1])>=0?warm:cold;path.moveTo(o[0],o[1]);path.lineTo(p.x,p.y)}
+  g.globalCompositeOperation='lighter';g.lineWidth=1.4;g.lineCap='round';
+  g.strokeStyle='rgba(255,140,165,.55)';g.stroke(warm);g.strokeStyle='rgba(110,195,255,.6)';g.stroke(cold);
+  g.globalCompositeOperation='source-over';ch.forEach(c=>drawCharge(g,c,R));requestAnimationFrame(frame)}
+function start(){if(!RM&&running&&visible)requestAnimationFrame(frame)}
+new IntersectionObserver(es=>{const was=visible;visible=es[0].isIntersecting;if(visible&&!was)start()}).observe(document.querySelector('.hero'));
+document.addEventListener('visibilitychange',()=>{const was=running;running=!document.hidden;if(running&&!was)start()});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(resetHero,120)});
+resetHero();start();
+
+/* ---------- miniatura del Tema 9: dipolo con cuadrícula ---------- */
+const T=setup(document.getElementById('thumb'));
+function drawThumb(){T.fit();const g=T.g,W=T.W,H=T.H;g.fillStyle='#060a13';g.fillRect(0,0,W,H);
+  g.strokeStyle='rgba(90,125,190,.13)';g.lineWidth=1;for(let x=(W/2)%32;x<W;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=(H/2)%32;y<H;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  const d=Math.min(W*.2,110),c=[{q:1,x:W/2-d,y:H/2},{q:-1,x:W/2+d,y:H/2}];
+  /* equipotenciales del dipolo */
+  g.save();g.lineWidth=1.2;for(const k of[-1.1,-.6,-.3,.3,.6,1.1]){const V=k/d,sg=Math.sign(V);g.strokeStyle=V>0?'rgba(255,125,140,.55)':'rgba(160,160,255,.6)';g.beginPath();
+    for(let a=0;a<=Math.PI*2+.01;a+=.03){let lo=4,hi=Math.max(W,H)*2;const src=V>0?c[0]:c[1];for(let i=0;i<32;i++){const r=(lo+hi)/2,v=pot(c,src.x+r*Math.cos(a),src.y+r*Math.sin(a));(v*sg>Math.abs(V))?lo=r:hi=r}
+      const r=(lo+hi)/2,x=src.x+r*Math.cos(a),y=src.y+r*Math.sin(a);a?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}g.restore();
+  traceLines(g,c,W,H,15,16);c.forEach(k=>drawCharge(g,k,15))}
+new ResizeObserver(drawThumb).observe(document.getElementById('thumb'));
+}
+</script>
 </body>
 </html>

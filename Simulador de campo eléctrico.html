@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Simulador de campo eléctrico</title>
+<title>Tema 9 · Interacción electrostática</title>
 <meta name="claude:search" content="Simulador interactivo de interacción electrostática para Física de 1º de Bachillerato. Se colocan y arrastran varias cargas puntuales eligiendo valor, prefijo (mC, µC, nC, pC) y signo, y se ven líneas de campo, mapa de potencial, vectores individuales, descomposiciones y resultante. Calcula paso a paso fuerza, campo, potencial, energía potencial, trabajo y conservación de la energía, y el campo uniforme entre placas, organizado en módulo, dirección y sentido. Estética oscura con líneas de campo luminosas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
@@ -24,6 +24,10 @@ button,select,input{font:inherit;color:inherit}
 <style>
 .top{background:radial-gradient(90% 160% at 10% 0%,#2a0f22 0%,transparent 60%),radial-gradient(90% 160% at 90% 0%,#0a2747 0%,transparent 60%);border-bottom:1px solid var(--line);padding-top:24px}
 .top h1{font-size:clamp(32px,4.6vw,48px);letter-spacing:-.01em}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:rgba(11,19,34,.7);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+.back:hover{border-color:#3a4f80}
+.tema{font:700 13px Sora,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
 .top h1 span{color:var(--acc)}
 .top p{color:var(--mut);margin:8px 0 14px;max-width:70ch}
 .tabs{display:flex;gap:2px;overflow-x:auto}
@@ -32,7 +36,8 @@ button,select,input{font:inherit;color:inherit}
 </style>
 <header class="top">
   <div class="in">
-    <h1>Campo <span>eléctrico</span></h1>
+    <div class="crumb"><a class="back" href="index.html"><span aria-hidden="true">←</span> Portada</a><span class="tema">Tema 9 · Física 1º de Bachillerato</span></div>
+    <h1>Interacción <span>electrostática</span></h1>
     <p>Coloca cargas, arrástralas y mira cómo cambian la fuerza, el campo, el potencial y la energía. Los cálculos se ordenan en módulo, dirección y sentido, como en la PAU.</p>
     <nav class="tabs" id="tabs" aria-label="Contenido">
       <button data-mode="fuerza" aria-selected="true">Fuerza</button>
